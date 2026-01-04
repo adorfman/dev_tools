@@ -1,0 +1,12 @@
+---
+# tasks file for roles/base
+- name: Classify hosts depending on their OS distribution
+  ansible.builtin.group_by:
+    key: os_{{ ansible_facts['distribution'] }}
+- debug: var=groups
+
+- include_vars: "vars/os_{{ ansible_facts['distribution']   }}.yml"
+
+- debug: var=base_packages 
+
+- include_tasks: packages.yml
