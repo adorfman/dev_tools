@@ -18,6 +18,13 @@
     path: "{{ item.value.home }}/.ssh/authorized_keys"
   loop: "{{ system_users | dict2items }}" 
 
+- name: Add users to 'vagrant' group
+  become: true
+  ansible.builtin.user:
+    name:  "{{ item.value.name }}"
+    groups: vagrant
+    append: yes
+  loop: "{{ system_users | dict2items }}"  
 
 - include_tasks: "setup_{{ item.value.name }}.yml" 
   when: item.value.extra_setup 
