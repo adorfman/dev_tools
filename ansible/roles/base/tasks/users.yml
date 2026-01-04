@@ -2,18 +2,24 @@
   become: true
   tags: system-user 
   user:
-    name: "{{ item.name }}"
-    home: "{{ item.home }}"
-    uid: "{{ item.uid }}"
-    shell: "{{ item.shell }}"
-  loop: "{{ system_users }}"
+    name: "{{ item.value.name }}"
+    home: "{{ item.value.home }}"
+    uid: "{{ item.value.uid }}"
+    shell: "{{ item.value.shell }}"
+  loop: "{{ system_users | dict2items }}"
 
 - name: Set authorized key for user 
   become: true 
   tags: system-user
   authorized_key:
-    user: "{{ item.name }}"
+    user: "{{ item.value.name }}"
     state: present
-    key: "{{ item.ssh_pubkey }}"
-    path: "{{ item.home }}/.ssh/authorized_keys"
-  loop: "{{ system_users }}" 
+    key: "{{ item.value.ssh_pubkey }}"
+    path: "{{ item.value.home }}/.ssh/authorized_keys"
+  loop: "{{ system_users | dict2items }}" 
+
+
+- include_tasks: "setup_{{ item.value.name }}.yml" 
+  when: item.value.extra_setup 
+  loop: "{{ system_users | dict2items }}" 
+

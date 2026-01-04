@@ -4,3 +4,4 @@ base_packages:
   - tmux
   - git
   - build-essential
+  - acl

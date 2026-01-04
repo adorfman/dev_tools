@@ -1,7 +1,9 @@
 system_users:
-  - name: rfi
+  rfi:
+    name: rfi
     home: /home/rfi
     uid: 1001
     shell: /bin/bash
     ssh_pubkey: |-
       ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAICTPcWykwb3nGEjiLyFH+oEp4RaYGFN45QBZX1dtTOpZ
+    extra_setup: true

@@ -1,0 +1,14 @@
+- name: Extra Setup
+  ansible.builtin.debug:
+    msg: "Extra Setup For {{ system_users.rfi.home }}"
+
+- name: Dot Files
+  become: true
+  become_user: "{{ system_users.rfi.name }}" 
+  ansible.builtin.git:
+    repo: 'git@github.com:adorfman/dotfiles.git'
+    dest: "{{ system_users.rfi.home }}/dot_files"
+    single_branch: yes
+    version: main
+    accept_hostkey: true
+
