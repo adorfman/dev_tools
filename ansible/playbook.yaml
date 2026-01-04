@@ -1,0 +1,5 @@
+- name: Ping Vagrant VMs
+  hosts: vagrant
+  tasks:
+   - name: Ping my hosts
+     ansible.builtin.ping:
