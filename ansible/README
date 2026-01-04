@@ -1,0 +1,2 @@
+# Get facts
+ansible debian12 -m setup
