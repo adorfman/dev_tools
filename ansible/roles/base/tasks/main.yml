@@ -22,4 +22,5 @@
 - debug: var=base_packages 
 
 - include_tasks: packages.yml
+- include_tasks: sudoers.yml 
 - include_tasks: users.yml

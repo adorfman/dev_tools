@@ -18,6 +18,8 @@
     path: "{{ item.value.home }}/.ssh/authorized_keys"
   loop: "{{ system_users | dict2items }}" 
 
+# This is necessary so auth fowarding still works after we become 
+# an unprivileged user
 - name: Add users to 'vagrant' group
   become: true
   ansible.builtin.user:

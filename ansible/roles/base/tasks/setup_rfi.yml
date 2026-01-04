@@ -21,13 +21,13 @@
     version: main
     accept_hostkey: true
 
-      #- name: Fix Dotfile Permissions
-      #  become: true
-      #  ansible.builtin.file:
-      #    path:  "{{ system_users.rfi.home }}/dot_files" 
-      #    owner: "{{ system_users.rfi.name }}"
-      #    group: "{{ system_users.rfi.name }}"
-      #    recurse: yes
+#- name: Fix Dotfile Permissions
+#  become: true
+#  ansible.builtin.file:
+#    path:  "{{ system_users.rfi.home }}/dot_files" 
+#    owner: "{{ system_users.rfi.name }}"
+#    group: "{{ system_users.rfi.name }}"
+#    recurse: yes
 
 - name: Install Dotfiles
   become: true 
