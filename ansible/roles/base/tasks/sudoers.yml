@@ -4,10 +4,19 @@
     name: sudo
     state: present
 
-- name: Preserver SSH_AUTH_SOCK when sudoing
+- name: Copy custom sudoers file
   become: true
-  lineinfile: 
+  ansible.builtin.copy:
+    owner: root
+    group: root
+    src: files/sudoers/sudoers
     dest: /etc/sudoers
-    state: present
-    regexp: SSH_AUTH_SOCK
-    line: Defaults env_keep += "SSH_AUTH_SOCK"
+    mode: '0440'
+
+- name: Add admins to sudo group
+  become: true
+  ansible.builtin.user:
+    name:  "{{ item }}"
+    groups: sudo
+    append: yes
+  loop: "{{ admins }}"   

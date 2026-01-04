@@ -2,3 +2,5 @@
 base_packages: []
 # defaults file for roles/base
 system_users: []
+admins: [] 
+motd_enabled: false

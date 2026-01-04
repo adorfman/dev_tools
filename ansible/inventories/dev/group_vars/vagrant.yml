@@ -7,3 +7,5 @@ system_users:
     ssh_pubkey: |-
       ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAICTPcWykwb3nGEjiLyFH+oEp4RaYGFN45QBZX1dtTOpZ
     extra_setup: true
+admins:
+  - rfi
