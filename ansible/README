@@ -1,2 +1,5 @@
 # Get facts
 ansible debian12 -m setup
+
+# create role 
+ansible-galaxy role init roles/base
