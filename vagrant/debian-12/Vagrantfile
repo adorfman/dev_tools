@@ -2,6 +2,7 @@
 # vi: set ft=ruby :
 #
   
+# Monkey patch broken vagrant-vbguest plugin referencing deprecated functioon
 unless File.respond_to?(:exists?)
   class << File
     def exists?(path)
@@ -24,10 +25,13 @@ Vagrant.configure("2") do |config|
   # boxes at https://vagrantcloud.com/search.
   config.vm.box = "debian/bookworm64"
 
+  config.vm.define "debian12"
+
   #config.ssh.host = "192.168.56.201"
   #config.ssh.port = 22; 
 
   config.ssh.host = "10.100.10.11"
+  config.ssh.forward_agent = true
   config.vm.network :forwarded_port, guest: 22, host_ip: "0.0.0.0", host: 2222, id: "ssh"
   config.vm.network "private_network", ip: "192.168.56.201"
 
@@ -44,6 +48,14 @@ Vagrant.configure("2") do |config|
     # Customize the amount of memory on the VM:
     vb.memory = "2048"
   end 
+
+  config.vm.provision "ansible" do |ansible|
+    ansible.playbook = "../../ansible/vagrant_machines.yml"
+    ansible.inventory_path = "../../ansible/inventories/dev" 
+    #ansible.groups = {
+    #  "vagrant" => ["dev_vm"],
+    #}
+  end
 
 
   # Disable automatic box update checking. If you disable this, then
