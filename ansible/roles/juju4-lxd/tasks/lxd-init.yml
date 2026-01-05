@@ -1,0 +1,98 @@
+---
+
+- name: LXD init
+  block:
+    - name: Lxc info
+      ansible.builtin.command: lxc info
+      register: lxc_info_src0
+      run_once: true
+      changed_when: false
+
+    - name: Debug | lxc info
+      ansible.builtin.debug:
+        var: lxc_info_src0
+        verbosity: 1
+
+    - name: Create lxd-server.yml
+      ansible.builtin.set_fact:
+        master: "{{ lookup('template', 'lxd-server.yml.j2') }}"
+
+    - name: Debug | lxd-server config
+      ansible.builtin.debug:
+        var: master
+        verbosity: 1
+
+    - name: Debug | lxd_cluster
+      ansible.builtin.debug:
+        var: lxd_cluster
+    - name: Debug | inventory_hostname
+      ansible.builtin.debug:
+        var: inventory_hostname
+    - name: Debug | groups.all[0]
+      ansible.builtin.debug:
+        var: groups.all[0]
+    - name: Debug | lxc_info_src0
+      ansible.builtin.debug:
+        var: lxc_info_src0.stdout
+    - name: Set temporary lxd-server configuration file
+      ansible.builtin.copy:
+        dest: /tmp/lxd-server.yml
+        content: "{{ master }}"
+        mode: '0644'
+
+    - name: Lxd init lxd-server.yml
+      ansible.builtin.command: lxd init --preseed <
+      args:
+        stdin: "{{ master }}"
+        creates: "{{ lxd_init_file_test }}"
+      when: >
+        (not lxd_cluster or inventory_hostname == groups.all[0])
+        and
+        lxc_info_src0.stdout.find('storage: \"\"') != -1
+
+    - name: Lxc info
+      ansible.builtin.command: lxc info
+      register: lxc_info_src
+      run_once: true
+      changed_when: false
+
+    - name: Store stdout from lxc info
+      ansible.builtin.set_fact:
+        lxc_info: "{{ lxc_info_src.stdout | from_yaml }}"
+
+- name: Check network
+  ansible.builtin.command: lxc network list
+  register: lxc_network_list
+  ignore_errors: true
+  changed_when: false
+
+- name: Debug | lxc network list
+  ansible.builtin.debug:
+    var: lxc_network_list
+    verbosity: 1
+
+- name: LXD cluster clients
+  when: lxd_cluster | bool
+  block:
+    - name: Debug | lxc certificate fingerprint
+      ansible.builtin.debug:
+        var: lxc_info.environment.certificate_fingerprint
+
+    - name: Create lxc-client.yml
+      ansible.builtin.set_fact:
+        slaves: "{{ lookup('template', 'lxd-client.yml.j2') }}"
+
+    # - ansible.builtin.debug:
+    #     var: slaves
+
+    - name: Lxd init lxd-client.yml
+      ansible.builtin.command:  # noqa no-changed-when
+        cmd: lxd init --preseed <
+      args:
+        stdin: "{{ slaves }}"
+      when: inventory_hostname != groups.all[0]
+
+    ## FIXME! there seems to be a bug with core.https_address
+    ## FIXME! idempotence
+    - name: Lxd set core.https_address  # noqa no-changed-when
+      ansible.builtin.command: lxc config set core.https_address {{ ansible_default_ipv4.address }}:8443

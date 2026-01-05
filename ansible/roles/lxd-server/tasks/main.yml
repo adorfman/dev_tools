@@ -1,0 +1,13 @@
+---
+- name: Install Snapd
+  become: true
+  ansible.builtin.package:
+    name: snapd
+    state: present 
+    update_cache: yes
+  when: ansible_os_family == "Debian"
+ 
+
+- name: lxd install
+  include_role:
+    name:  juju4-lxd 

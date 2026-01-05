@@ -9,3 +9,5 @@ system_users:
     extra_setup: true
 admins:
   - rfi
+
+lxd_with_zfs_backend: false

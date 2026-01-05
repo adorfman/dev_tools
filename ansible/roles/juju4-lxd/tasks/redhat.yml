@@ -1,0 +1,83 @@
+---
+
+- name: Redhat | lxd dependencies install
+  ansible.builtin.dnf:
+    name: "{{ lxd_packages }}"
+    state: "present"
+    update_cache: "yes"
+  register: pkg_result
+  until: pkg_result is success
+
+- name: Ensure lxd group exists
+  ansible.builtin.group:
+    name: lxd
+    state: present
+
+- name: Import lxc-source
+  ansible.builtin.import_tasks: lxc-source.yml
+- name: Import lxcfs-source
+  ansible.builtin.import_tasks: lxcfs-source.yml
+- name: Import lxd-source
+  ansible.builtin.import_tasks: lxd-source.yml
+
+- name: Retrieve lxd debian package source
+  ansible.builtin.get_url:
+    url: http://archive.ubuntu.com/ubuntu/pool/main/l/lxd/lxd_2.0.3-0ubuntu1~ubuntu16.04.2.debian.tar.xz
+    checksum: 'sha256:bdac42398a5b68e863eecc463438434d635d322ef2b305b0089555d728845b28'
+    dest: /root/
+    mode: '0600'
+- name: Uncompress lxd debian package archive
+  ansible.builtin.unarchive:
+    src: /root/lxd_2.0.3-0ubuntu1~ubuntu16.04.2.debian.tar.xz
+    dest: /root/
+    mode: '0755'
+
+- name: Review systemd file for RHEL/CentOS 7
+  ansible.builtin.replace:
+    dest: /root/debian/lxd.service
+    regexp: '^TasksMax=(.*)'
+    replace: '#TasksMax=\1'
+    mode: '0644'
+    backup: yes
+- name: Add systemd configuration
+  ansible.builtin.copy:
+    src: "/root/{{ item }}"
+    dest: "/lib/systemd/system/"
+    mode: "0755"
+    remote_src: "yes"
+  with_items:
+    - 'debian/lxd.service'
+    - 'debian/lxd.socket'
+    - 'debian/lxd.lxd-bridge.service'
+    - 'debian/lxd.lxd-containers.service'
+    - 'lxcfs-2.0.3/config/init/systemd/lxcfs.service'
+- name: Symlink lxd.lxd-bridge.service
+  ansible.builtin.file:
+    src: /lib/systemd/system/lxd.lxd-bridge.service
+    dest: /lib/systemd/system/lxd-bridge.service
+    state: link
+    mode: '0644'
+- name: Ensure directories exist
+  ansible.builtin.file:
+    dest: "{{ item }}"
+    state: "directory"
+    mode: "0755"
+  with_items:
+    - /usr/lib/lxd
+    - /var/log/lxd
+- name: Add extra files from debian systemd
+  ansible.builtin.copy:
+    src: "/root/{{ item.s }}"
+    dest: "{{ item.d }}"
+    mode: '0755'
+    remote_src: yes
+  with_items:
+    - { s: 'debian/wrappers/lxd-bridge.start', d: '/usr/lib/lxd' }
+    - { s: 'debian/wrappers/profile-config', d: '/usr/lib/lxd' }
+    - { s: 'debian/wrappers/shutdown', d: '/usr/lib/lxd' }
+    - { s: 'go/src/github.com/lxc/lxd/lxd-bridge/lxd-bridge', d: '/usr/lib/lxd' }
+
+- name: Redhat | Ensure services are enabled
+  ansible.builtin.service:
+    name: lxd
+    enabled: yes

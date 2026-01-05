@@ -1,0 +1,85 @@
+---
+# https://discuss.linuxcontainers.org/t/lxd-on-centos-7/1250
+
+
+- name: RedHat | Import zfs online key
+  ansible.builtin.rpm_key:
+    state: present
+    key: https://keys.openpgp.org/vks/v1/by-fingerprint/C93AFFFD9F3F7B03C310CEB6A9D5A1C0F14AB620
+
+- name: Debub | lxd_rpm_disablegpgcheck
+  ansible.builtin.debug:
+    var: lxd_rpm_disablegpgcheck
+    verbosity: 2
+
+- name: RedHat | lxd dependencies install
+  ansible.builtin.dnf:
+    name: "{{ lxd_packages }}"
+    state: present
+    update_cache: yes
+    disable_gpg_check: "{{ lxd_rpm_disablegpgcheck | default(false) }}"
+  register: pkg_result
+  until: pkg_result is success
+
+- name: RedHat | Ensure snapd is present
+  ansible.builtin.dnf:
+    name: snapd
+    state: present
+    update_cache: yes
+  register: pkg_result
+  until: pkg_result is success
+
+- name: RedHat | Ensure snapd.socket is enabled and started
+  ansible.builtin.service:
+    name: snapd.socket
+    enabled: yes
+    state: started
+
+- name: RedHat | Configure ZFS repository
+  ansible.builtin.command:  # noqa no-changed-when
+    cmd: "{{ item }}"
+  with_items:
+    - yum-config-manager --disable zfs
+    - yum-config-manager --enable zfs-kmod
+
+- name: RedHat | Ensure ZFS is present
+  ansible.builtin.dnf:
+    name: zfs
+    state: present
+    update_cache: yes
+  register: pkg_result
+  until: pkg_result is success
+
+- name: Check grub file
+  ansible.builtin.stat:
+    path: /boot/grub2/grubenv
+  register: grub2
+
+- name: RedHat | Configure Kernel
+  ansible.builtin.command:  # noqa no-changed-when
+    cmd: "{{ item }}"
+  with_items:
+    - grubby --args="user_namespace.enable=1" --update-kernel="$(grubby --default-kernel)"
+    - grubby --args="namespace.unpriv_enable=1" --update-kernel="$(grubby --default-kernel)"
+  register: kernelconf
+  notify:
+    - RedHat | reboot
+  when: grub2.stat.exists
+
+- name: Flush handlers
+  ansible.builtin.meta: flush_handlers
+
+- name: RedHat | Wait for system to be back online
+  ansible.builtin.wait_for_connection:
+    connect_timeout: 20
+    sleep: 5
+    delay: 5
+    timeout: 300
+
+# https://github.com/ansible/ansible/issues/39155
+# https://github.com/wekan/wekan-snap/wiki/Install-snap-with-Ansible
+
+- name: RedHat | install lxd with snap
+  community.general.snap:
+    name: lxd
+    state: present

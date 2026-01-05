@@ -3,3 +3,6 @@ ansible debian12 -m setup
 
 # create role 
 ansible-galaxy role init roles/base
+
+# install deps
+ansible-galaxy install -r requirements.yml -p roles/

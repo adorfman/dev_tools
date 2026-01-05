@@ -1,0 +1,4 @@
+- name: juju4-lxd
+  src: git+https://github.com/juju4/ansible-lxd.git
+  version: main
+  scm: git
