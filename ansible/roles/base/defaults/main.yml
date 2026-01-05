@@ -4,3 +4,4 @@ base_packages: []
 system_users: {}
 admins: [] 
 motd_enabled: false
+lxd_trust_password: testtest12

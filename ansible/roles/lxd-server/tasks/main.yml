@@ -11,3 +11,9 @@
 - name: lxd install
   include_role:
     name:  juju4-lxd 
+
+- name: Lxd Set HTTPS Address
+  ansible.builtin.command: "lxc config set core.https_address {{ ansible_all_ipv4_addresses[0] }}:8443"
+
+- name: Lxd Set Trust Password
+  ansible.builtin.command: "lxc config set core.trust_password {{ lxd_trust_password }}" 
