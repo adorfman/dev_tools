@@ -1,19 +1,31 @@
 ---
-- name: Install Snapd
-  become: true
-  ansible.builtin.package:
-    name: snapd
-    state: present 
-    update_cache: yes
-  when: ansible_os_family == "Debian"
- 
+- name: LXD-Server tasks
+  tags: lxd-server
+  block:
+    - name: Install Snapd
+      become: true
+      ansible.builtin.package:
+        name: snapd
+        state: present 
+        update_cache: yes
+      when: ansible_os_family == "Debian"
 
-- name: lxd install
-  include_role:
-    name:  juju4-lxd 
+    - name: lxd install
+      include_role:
+        name:  juju4-lxd 
 
-- name: Lxd Set HTTPS Address
-  ansible.builtin.command: "lxc config set core.https_address {{ ansible_all_ipv4_addresses[0] }}:8443"
-
-- name: Lxd Set Trust Password
-  ansible.builtin.command: "lxc config set core.trust_password {{ lxd_trust_password }}" 
+    - name: Lxd Set HTTPS Address
+      ansible.builtin.command: "lxc config set core.https_address {{ ansible_all_ipv4_addresses[0] }}:8443"
+    
+    - name: Lxd Set Trust Password
+      ansible.builtin.command: "lxc config set core.trust_password {{ lxd_trust_password }}" 
+    
+    - name: Install Container Tools
+      become: true
+      ansible.builtin.package:
+        name: "{{ item }}"
+        state: present 
+        update_cache: yes
+      when: ansible_os_family == "Debian" 
+      with_items:
+        - systemd-container
