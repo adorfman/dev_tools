@@ -15,7 +15,7 @@
         name:  juju4-lxd 
 
     - name: Lxd Set HTTPS Address
-      ansible.builtin.command: "lxc config set core.https_address {{ ansible_all_ipv4_addresses[0] }}:8443"
+      ansible.builtin.command: 'lxc config set core.https_address {{ ansible_all_ipv4_addresses | select("match", "^" + lxd_server_private_net +".\d+$") }}:8443'
     
     - name: Lxd Set Trust Password
       ansible.builtin.command: "lxc config set core.trust_password {{ lxd_trust_password }}" 

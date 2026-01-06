@@ -11,3 +11,4 @@ admins:
   - rfi
 
 lxd_with_zfs_backend: false
+lxd_server_private_net: '192.168.56' 
