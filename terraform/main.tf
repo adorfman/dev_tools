@@ -11,11 +11,30 @@ variable "lxd_password" {
   type    = string
 }
 
+variable "dist_images" {
+  type    = map(
+    object({
+      remote = string,
+      image  = string 
+    })
+  )
+  default = {}
+}  
+
+variable "dist_containers" {
+  type    = map(
+    object({
+      name  = string,
+      image = string
+    })
+  )
+  default = {}
+} 
+
 terraform {
   required_providers {
     lxd = {
       source = "terraform-lxd/lxd"
-      version = "1.7.2"
     }
   }
 }
@@ -24,25 +43,42 @@ provider "lxd" {
   generate_client_certificates = true
   accept_remote_certificate    = true
 
-  lxd_remote {
+  remote {
     name     = "dev-lxd-host"
-    scheme   = "https"
     address  = var.lxd_host
-    port     = var.lxd_port
     password = var.lxd_password
     default  = true
   }
 
 }
 
-resource "lxd_cached_image" "focal" {
-  source_remote = "ubuntu"
-  source_image  = "20.04"
-}
+/*
 
-resource "lxd_container" "test" {
-  name        = "test-container"
-  image       = lxd_cached_image.focal.fingerprint
+output "ip" {
+  value = lxd_container.test.ip_address
+}
+*/
+
+
+/*
+resource "lxd_cached_image" "debian13" {
+  source_remote = "canonical"
+  source_image  = "debian/13"
+  copy_aliases  = true 
+}
+*/
+
+resource "lxd_cached_image" "cached_images" {
+  for_each      = var.dist_images 
+  source_remote = each.value.remote
+  source_image  = each.value.image
+  copy_aliases  = true  
+}  
+
+resource "lxd_instance" "dev_container" {
+  for_each    = var.dist_containers
+  name        = each.value.name
+  image       = lookup( lookup( lxd_cached_image.cached_images, each.value.image, ""), "fingerprint" , "" )
   profiles    = ["default"]
   ephemeral   = false
 
@@ -54,8 +90,4 @@ resource "lxd_container" "test" {
     cpu = 2
   }
 
-}
-
-output "ip" {
-  value = lxd_container.test.ip_address
 }
