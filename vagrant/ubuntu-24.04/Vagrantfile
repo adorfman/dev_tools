@@ -1,0 +1,48 @@
+# -*- mode: ruby -*-
+# vi: set ft=ruby :
+#
+  
+# Monkey patch broken vagrant-vbguest plugin referencing deprecated functioon
+unless File.respond_to?(:exists?)
+  class << File
+    def exists?(path)
+      warn "File.exists? is deprecated; use File.exist? instead." unless ENV['SUPPRESS_FILE_EXISTS_WARNING']
+      exist?(path)
+    end
+  end
+end
+
+Vagrant.configure("2") do |config|
+
+  config.vm.box = "cloud-image/ubuntu-24.04"
+
+  config.vm.define "ubuntu24_04"
+
+  config.ssh.host = "10.100.10.11"
+  config.ssh.forward_agent = true
+
+  config.vm.hostname = "ubuntu-24.04-vm"
+  config.vm.network :forwarded_port, guest: 22, host_ip: "0.0.0.0", host: 2222, id: "ssh"
+  config.vm.network "private_network", ip: "192.168.56.205"
+
+  if Vagrant.has_plugin?("vagrant-vbguest")
+    config.vbguest.auto_update = false
+  end
+
+  config.vm.synced_folder ".", "/vagrant", disabled: true
+
+  config.vm.provider "virtualbox" do |vb|
+    # Display the VirtualBox GUI when booting the machine
+    vb.gui = true
+  
+    # Customize the amount of memory on the VM:
+    vb.memory = "2048"
+  end 
+
+  config.vm.provision "ansible" do |ansible|
+    ansible.playbook = "../../ansible/vagrant_machines.yml"
+    ansible.inventory_path = "../../ansible/inventories/dev"
+    ansible.tags = ["base-setup", "cleanup"]
+  end
+
+end 
