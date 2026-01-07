@@ -1,4 +1,4 @@
-base_packages: 
+debian_base_packages__to_merge: 
   - curl
   - vim 
   - tmux
@@ -6,7 +6,6 @@ base_packages:
   - build-essential
   - acl
   - zoxide
-  - neofetch
   - liblocal-lib-perl
 
 custom_pam_ssh: true

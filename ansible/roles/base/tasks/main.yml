@@ -2,6 +2,7 @@
 # tasks file for roles/base
 - name: BaseSetup
   tags: base-setup
+
   block: 
     - name: Classify hosts depending on their OS distribution
       ansible.builtin.group_by:
@@ -9,18 +10,28 @@
 
     - debug: var=groups
 
-    #- name: Check if dist var file exists
-    #  stat:
-    #    path: "vars/os_{{ ansible_facts['distribution'] }}.yml"
-    #  register: dist_var_check
-    #
-    #- name: Dist var file existence
-    #  debug:
-    #    msg: "The dist var file exists"
-    #  when: dist_var_check.stat.exists
+    - name: "Include vars for {{ ansible_facts['distribution'] }}" 
+      include_vars: "{{ item }}"
+      with_first_found:
+        - files:
+            -  "vars/os_{{ ansible_facts['distribution'] }}.yml" 
+          skip: true
 
-    - include_vars: "vars/os_{{ ansible_facts['distribution'] }}.yml"
+    - name: "Include vars for {{ ansible_facts['distribution'] }}_{{ ansible_facts['distribution_major_version']  }}"
+      include_vars: "{{ item }}"
+      with_first_found:
+        - files:
+            -  "vars/os_{{ ansible_facts['distribution'] }}_{{ ansible_facts['distribution_major_version']  }}.yml" 
+          skip: true 
 
+    - name: Merge base_packages
+      merge_vars:
+        suffix_to_merge: packages__to_merge
+        merged_var_name: base_packages
+        expected_type: 'list'
+
+    - debug: var=dist_vars_file_exists
+    - debug: var=ansible_facts['distribution']  
     - debug: var=base_packages 
 
     - include_tasks: packages.yml
