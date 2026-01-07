@@ -1,0 +1,11 @@
+debian_base_packages__to_merge: 
+  - curl
+  - vim 
+  - tmux
+  - git
+  - build-essential
+  - acl
+  - zoxide
+  - liblocal-lib-perl
+
+custom_pam_ssh: true
