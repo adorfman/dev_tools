@@ -29,3 +29,10 @@
       when: ansible_os_family == "Debian" 
       with_items:
         - systemd-container
+
+    - name: Add user 'newuser' to 'developers' group
+      ansible.builtin.user:
+        name: "{{ item }}"
+        groups: lxd
+        append: yes
+      loop: "{{ admins }}"
