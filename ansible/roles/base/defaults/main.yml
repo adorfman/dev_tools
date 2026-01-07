@@ -1,5 +1,6 @@
 ---
 base_packages: []
+custom_pam_ssh: false 
 # defaults file for roles/base
 system_users: {}
 admins: [] 

@@ -8,3 +8,5 @@ base_packages:
   - zoxide
   - neofetch
   - liblocal-lib-perl
+
+custom_pam_ssh: true
