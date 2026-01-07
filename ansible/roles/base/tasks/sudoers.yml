@@ -1,22 +1,27 @@
-- name: Install sudo
-  become: true
-  ansible.builtin.package:
-    name: sudo
-    state: present
+- name: Install, configure sudo
+  become: true 
+  block:
+    - name: Install sudo
+      ansible.builtin.package:
+        name: sudo
+        state: present
 
-- name: Copy custom sudoers file
-  become: true
-  ansible.builtin.copy:
-    owner: root
-    group: root
-    src: files/sudoers/sudoers
-    dest: /etc/sudoers
-    mode: '0440'
+    - name: Ensure group "sudo" exists
+      ansible.builtin.group:
+        name:  sudo
+        state: present
 
-- name: Add admins to sudo group
-  become: true
-  ansible.builtin.user:
-    name:  "{{ item }}"
-    groups: sudo
-    append: yes
-  loop: "{{ admins }}"   
+    - name: Copy custom sudoers file
+      ansible.builtin.copy:
+        owner: root
+        group: root
+        src: files/sudoers/sudoers
+        dest: /etc/sudoers
+        mode: '0440'
+
+    - name: Add admins to sudo group
+      ansible.builtin.user:
+        name:  "{{ item }}"
+        groups: sudo
+        append: yes
+      loop: "{{ admins }}"   

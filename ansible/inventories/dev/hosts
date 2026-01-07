@@ -4,3 +4,7 @@ vagrant:
       ansible_host: 192.168.56.201 
       ansible_user: vagrant
       ansible_ssh_private_key_file: "../vagrant/debian-12/.vagrant/machines/debian12/virtualbox/private_key"
+    alma9:
+      ansible_host: 192.168.56.202 
+      ansible_user: vagrant
+      ansible_ssh_private_key_file: "../vagrant/alma-9/.vagrant/machines/alma9/virtualbox/private_key" 

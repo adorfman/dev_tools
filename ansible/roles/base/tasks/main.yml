@@ -1,27 +1,29 @@
 ---
 # tasks file for roles/base
-- name: Classify hosts depending on their OS distribution
-  ansible.builtin.group_by:
-    key: os_{{ ansible_facts['distribution'] }}
+- name: BaseSetup
+  tags: base-setup
+  block: 
+    - name: Classify hosts depending on their OS distribution
+      ansible.builtin.group_by:
+        key: os_{{ ansible_facts['distribution'] }}
 
-- debug: var=groups
+    - debug: var=groups
 
-#- name: Check if dist var file exists
-#  stat:
-#    path: "vars/os_{{ ansible_facts['distribution'] }}.yml"
-#  register: dist_var_check
-#
-#- name: Dist var file existence
-#  debug:
-#    msg: "The dist var file exists"
-#  when: dist_var_check.stat.exists
+    #- name: Check if dist var file exists
+    #  stat:
+    #    path: "vars/os_{{ ansible_facts['distribution'] }}.yml"
+    #  register: dist_var_check
+    #
+    #- name: Dist var file existence
+    #  debug:
+    #    msg: "The dist var file exists"
+    #  when: dist_var_check.stat.exists
 
+    - include_vars: "vars/os_{{ ansible_facts['distribution'] }}.yml"
 
-- include_vars: "vars/os_{{ ansible_facts['distribution'] }}.yml"
+    - debug: var=base_packages 
 
-- debug: var=base_packages 
-
-- include_tasks: packages.yml
-- include_tasks: sudoers.yml
-- include_tasks: sshd.yml
-- include_tasks: users.yml
+    - include_tasks: packages.yml
+    - include_tasks: sudoers.yml
+    - include_tasks: sshd.yml
+    - include_tasks: users.yml
