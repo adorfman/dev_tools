@@ -55,6 +55,7 @@ Vagrant.configure("2") do |config|
   config.vm.provision "ansible" do |ansible|
     ansible.playbook = "../../ansible/vagrant_machines.yml"
     ansible.inventory_path = "../../ansible/inventories/dev" 
+    ansible.tags=[ "base-setup", "lxd-server" ]
     #ansible.groups = {
     #  "vagrant" => ["dev_vm"],
     #}
