@@ -35,5 +35,10 @@ vagrant:
       ansible_ssh_private_key_file: "../vagrant/fedora-43/.vagrant/machines/fedora43/virtualbox/private_key"  
       ansible_ssh_common_args: '-o "SetEnv TERM=dumb"'
 
+    arch:
+      ansible_host: 192.168.56.208 
+      ansible_user: vagrant
+      ansible_ssh_private_key_file: "../vagrant/arch/.vagrant/machines/arch/virtualbox/private_key"   
+
 all:
   vars:
