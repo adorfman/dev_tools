@@ -1,0 +1,11 @@
+fedora_base_packages__to_merge: 
+  - acl
+  - curl
+  - vim 
+  - tmux
+  - git
+  - '@development-tools'
+  - zoxide
+  - perl-local-lib
+  - perl-English
+  - perl-FindBin

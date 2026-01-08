@@ -19,6 +19,8 @@
         state: latest
       when: ansible_os_family == "RedHat" 
 
+    - debug: var=base_packages
+
     - name: Install required packages
       ansible.builtin.package:
         name: "{{ base_packages }}"

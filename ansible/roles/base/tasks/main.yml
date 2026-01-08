@@ -30,9 +30,7 @@
         merged_var_name: base_packages
         expected_type: 'list'
 
-    - debug: var=dist_vars_file_exists
     - debug: var=ansible_facts['distribution']  
-    - debug: var=base_packages 
 
     - include_tasks: packages.yml
     - include_tasks: sudoers.yml
