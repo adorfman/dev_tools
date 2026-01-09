@@ -12,18 +12,29 @@ unless File.respond_to?(:exists?)
   end
 end
 
+IP_ADDRESS="192.168.56.205"
+SSH_FORWARD_PORT=2225
+IMAGE="cloud-image/ubuntu-24.04"
+HOST_ADDRESS="10.100.10.11"
+VM_NAME="ubuntu-24-04-vm"
+VCPUS=2
+MEMORY="2048"  
+
 Vagrant.configure("2") do |config|
 
-  config.vm.box = "cloud-image/ubuntu-24.04"
+  config.trigger.after :destroy do |trigger|
+    trigger.info = "Removing known_hosts entries"
+    trigger.run = {inline: "ssh-keygen -R #{IP_ADDRESS}"}
+  end
 
-  config.vm.define "ubuntu24_04"
-
-  config.ssh.host = "10.100.10.11"
+  config.ssh.host = HOST_ADDRESS
   config.ssh.forward_agent = true
 
-  config.vm.hostname = "ubuntu-24.04-vm"
-  config.vm.network :forwarded_port, guest: 22, host_ip: "0.0.0.0", host: 2222, id: "ssh"
-  config.vm.network "private_network", ip: "192.168.56.205"
+  config.vm.define VM_NAME 
+  config.vm.box = IMAGE
+  config.vm.hostname = VM_NAME
+  config.vm.network :forwarded_port, guest: 22, host_ip: "0.0.0.0", host: SSH_FORWARD_PORT, id: "ssh"
+  config.vm.network "private_network", ip: IP_ADDRESS
 
   if Vagrant.has_plugin?("vagrant-vbguest")
     config.vbguest.auto_update = false
@@ -34,15 +45,19 @@ Vagrant.configure("2") do |config|
   config.vm.provider "virtualbox" do |vb|
     # Display the VirtualBox GUI when booting the machine
     vb.gui = true
-  
-    # Customize the amount of memory on the VM:
-    vb.memory = "2048"
+
+    vb.cpus   = VCPUS  
+    vb.memory = MEMORY      
   end 
 
   config.vm.provision "ansible" do |ansible|
     ansible.playbook = "../../ansible/vagrant_machines.yml"
-    ansible.inventory_path = "../../ansible/inventories/dev"
-    ansible.tags = ["base-setup", "cleanup"]
+    ansible.inventory_path = "../../ansible/inventories/dev" 
+    ansible.tags=[ "base-setup","cleanup" ]
   end
 
-end 
+  # config.vm.provision "shell", inline: <<-SHELL
+  #   apt-get update
+  #   apt-get install -y apache2
+  # SHELL
+end

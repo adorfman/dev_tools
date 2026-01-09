@@ -12,6 +12,14 @@ unless File.respond_to?(:exists?)
   end
 end
 
+IP_ADDRESS="192.168.56.201"
+SSH_FORWARD_PORT=2221
+IMAGE="debian/bookworm64"
+HOST_ADDRESS="10.100.10.11"
+VM_NAME="debian-12-vm"
+VCPUS=2
+MEMORY="2048"  
+
 # All Vagrant configuration is done below. The "2" in Vagrant.configure
 # configures the configuration version (we support older styles for
 # backwards compatibility). Please don't change it unless you know what
@@ -23,20 +31,21 @@ Vagrant.configure("2") do |config|
 
   # Every Vagrant development environment requires a box. You can search for
   # boxes at https://vagrantcloud.com/search.
-  config.vm.box = "debian/bookworm64"
-
-  config.vm.define "debian12"
+  config.trigger.after :destroy do |trigger|
+    trigger.info = "Removing known_hosts entries"
+    trigger.run = {inline: "ssh-keygen -R #{IP_ADDRESS}"}
+  end
 
   #config.ssh.host = "192.168.56.201"
   #config.ssh.port = 22; 
-
-
-  config.ssh.host = "10.100.10.11"
+  config.ssh.host = HOST_ADDRESS
   config.ssh.forward_agent = true
 
-  config.vm.hostname = "debian12-vm"
-  config.vm.network :forwarded_port, guest: 22, host_ip: "0.0.0.0", host: 2222, id: "ssh"
-  config.vm.network "private_network", ip: "192.168.56.201"
+  config.vm.box = IMAGE
+  config.vm.define VM_NAME 
+  config.vm.hostname = VM_NAME
+  config.vm.network :forwarded_port, guest: 22, host_ip: "0.0.0.0", host: SSH_FORWARD_PORT, id: "ssh"
+  config.vm.network "private_network", ip: IP_ADDRESS
 
   if Vagrant.has_plugin?("vagrant-vbguest")
     config.vbguest.auto_update = false
@@ -47,9 +56,9 @@ Vagrant.configure("2") do |config|
   config.vm.provider "virtualbox" do |vb|
     # Display the VirtualBox GUI when booting the machine
     vb.gui = true
-  
-    # Customize the amount of memory on the VM:
-    vb.memory = "2048"
+
+    vb.cpus   = VCPUS  
+    vb.memory = MEMORY   
   end 
 
   config.vm.provision "ansible" do |ansible|
