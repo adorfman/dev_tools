@@ -21,3 +21,14 @@ resource "lxd_instance" "dev_container" {
   }
 
 }
+
+output "exec-output" {
+  value =  [
+    for c in lxd_instance.dev_container : {
+      "name"     =  c.name 
+      "ip"       = c.ipv4_address
+      "location" = c.location
+      "status"   = c.status
+    }
+  ]
+}
