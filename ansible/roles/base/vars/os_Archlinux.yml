@@ -1,0 +1,9 @@
+arch_base_packages__to_merge: 
+  - curl
+  - vim 
+  - tmux
+  - git
+  - base-devel
+  - zoxide
+  - fastfetch
+  - perl-local-lib
