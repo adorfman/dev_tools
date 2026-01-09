@@ -1,4 +1,5 @@
-- hosts: vagrant
+- name: Setup Vagrant Machine
+  hosts: vagrant
   environment:
     PATH: "/snap/bin:{{ ansible_env.PATH }}"
   roles:
