@@ -1,0 +1,2 @@
+# clean up old certs
+rm ~/snap/lxd/common/config/servercerts/ 
