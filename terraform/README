@@ -21,3 +21,8 @@ https://github.com/ruanbekker/terraform-lxd-example/tree/main
 https://computingpost.medium.com/how-to-create-lxc-containers-using-terraform-5aaa2dc2aec0
 
 
+terraform state show 'lxd_instance.dev_container["alma_9"]' 
+
+terraform apply  -auto-approve 
+
+terraform output container_data 

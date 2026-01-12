@@ -1,2 +1,5 @@
 # clean up old certs
 rm ~/snap/lxd/common/config/servercerts/ 
+
+ # test lxd API
+curl -s -k  --cert ~/snap/lxd/common/config/client.crt --key ~/snap/lxd/common/config/client.key https://192.168.56.201:8443/1.0 | jq . 
