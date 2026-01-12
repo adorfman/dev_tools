@@ -7,5 +7,6 @@ ansible-galaxy role init roles/base
 # install deps
 ansible-galaxy install -r requirements.yml -p roles/
 
-# test lxd API
-curl -s -k  --cert ~/snap/lxd/common/config/client.crt --key ~/snap/lxd/common/config/client.key https://192.168.56.201:8443/1.0 | jq .
+# test vagrant machine playbook
+ansible-playbook  -i inventories/dev  vagrant_machines.yml -l ubuntu-22-04-vm --tags base-setup,cl
+eanup

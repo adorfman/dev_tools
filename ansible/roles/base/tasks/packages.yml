@@ -24,8 +24,6 @@
         update_cache: true
         upgrade: true
       when: ansible_os_family == "Archlinux"
-    # "ansible_os_family": "Archlinux", 
-    # "ansible_distribution": "Archlinux", 
 
     - debug: var=base_packages
 
