@@ -1,7 +1,7 @@
 system_users:
-  rfi:
-    name: rfi
-    home: /home/rfi
+  dev:
+    name: dev
+    home: /home/dev
     uid: 1001
     shell: /bin/bash
     ssh_pubkey: |-

@@ -1,6 +1,6 @@
 - name: Extra Setup
   ansible.builtin.debug:
-    msg: "Extra Setup For {{ system_users.rfi.home }}"
+    msg: "Extra Setup For {{ system_users.dev.home }}"
 
 - name: Grant access to SSH agent socket for become_user
   become: false
@@ -13,10 +13,10 @@
 
 - name: Dotfiles Repo
   become: true
-  become_user: "{{ system_users.rfi.name  }}" 
+  become_user: "{{ system_users.dev.name  }}" 
   ansible.builtin.git:
     repo: 'git@github.com:adorfman/dotfiles.git'
-    dest: "{{ system_users.rfi.home }}/dot_files"
+    dest: "{{ system_users.dev.home }}/dot_files"
     single_branch: yes
     version: main
     accept_hostkey: true
@@ -24,12 +24,12 @@
 #- name: Fix Dotfile Permissions
 #  become: true
 #  ansible.builtin.file:
-#    path:  "{{ system_users.rfi.home }}/dot_files" 
-#    owner: "{{ system_users.rfi.name }}"
-#    group: "{{ system_users.rfi.name }}"
+#    path:  "{{ system_users.dev.home }}/dot_files" 
+#    owner: "{{ system_users.dev.name }}"
+#    group: "{{ system_users.dev.name }}"
 #    recurse: yes
 
 - name: Install Dotfiles
   become: true 
-  become_user: "{{ system_users.rfi.name }}" 
-  ansible.builtin.shell: "{{ system_users.rfi.home }}/dot_files/bin/dfm" 
+  become_user: "{{ system_users.dev.name }}" 
+  ansible.builtin.shell: "{{ system_users.dev.home }}/dot_files/bin/dfm" 
