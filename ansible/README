@@ -8,5 +8,4 @@ ansible-galaxy role init roles/base
 ansible-galaxy install -r requirements.yml -p roles/
 
 # test vagrant machine playbook
-ansible-playbook  -i inventories/dev  vagrant_machines.yml -l ubuntu-22-04-vm --tags base-setup,cl
-eanup
+ansible-playbook  -i inventories/dev  vagrant_machines.yml -l ubuntu-22-04-vm --tags base-setup,cleanup
