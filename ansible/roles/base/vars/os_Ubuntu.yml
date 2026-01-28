@@ -7,5 +7,7 @@ debian_base_packages__to_merge:
   - acl
   - zoxide
   - liblocal-lib-perl
+  - ranger
+  - ripgrep
 
 custom_pam_ssh: true

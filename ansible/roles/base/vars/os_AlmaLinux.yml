@@ -7,3 +7,5 @@ base_packages:
   - zoxide
   - neofetch
   - perl-local-lib
+  - ranger
+  - rigrep
