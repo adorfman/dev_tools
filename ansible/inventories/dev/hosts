@@ -1,49 +1,61 @@
+k3s_cluster:
+  hosts:
+    k3s-server1-vm:
+      ansible_host: 192.168.57.100
+      ansible_user: vagrant
+      ansible_ssh_private_key_file: "../vagrant/k3s-cluster/.vagrant/machines/k3s-server1-vm/virtualbox/private_key"
+    k3s-server2-vm:
+      ansible_host: 192.168.57.101
+      ansible_user: vagrant
+      ansible_ssh_private_key_file: "../vagrant/k3s-cluster/.vagrant/machines/k3s-server2-vm/virtualbox/private_key"
+
+
 vagrant:
   hosts:
     debian-12-vm:
-      ansible_host: 192.168.56.201 
+      ansible_host: 192.168.56.201
       ansible_user: vagrant
       ansible_ssh_private_key_file: "../vagrant/debian-12/.vagrant/machines/debian-12-vm/virtualbox/private_key"
     alma-9-vm:
-      ansible_host: 192.168.56.202 
+      ansible_host: 192.168.56.202
       ansible_user: vagrant
-      ansible_ssh_private_key_file: "../vagrant/alma-9/.vagrant/machines/alma-9-vm/virtualbox/private_key" 
+      ansible_ssh_private_key_file: "../vagrant/alma-9/.vagrant/machines/alma-9-vm/virtualbox/private_key"
     debian-13-vm:
-      ansible_host: 192.168.56.203 
+      ansible_host: 192.168.56.203
       ansible_user: vagrant
-      ansible_ssh_private_key_file: "../vagrant/debian-13/.vagrant/machines/debian-13-vm/virtualbox/private_key"  
+      ansible_ssh_private_key_file: "../vagrant/debian-13/.vagrant/machines/debian-13-vm/virtualbox/private_key"
 
     ubuntu-22-04-vm:
-      ansible_host: 192.168.56.209 
+      ansible_host: 192.168.56.209
       ansible_user: vagrant
-      ansible_ssh_private_key_file: "../vagrant/ubuntu-22.04/.vagrant/machines/ubuntu-22-04-vm/virtualbox/private_key"    
+      ansible_ssh_private_key_file: "../vagrant/ubuntu-22.04/.vagrant/machines/ubuntu-22-04-vm/virtualbox/private_key"
 
     ubuntu-24-04-vm:
-      ansible_host: 192.168.56.205 
+      ansible_host: 192.168.56.205
       ansible_user: vagrant
-      ansible_ssh_private_key_file: "../vagrant/ubuntu-24.04/.vagrant/machines/ubuntu-24-04-vm/virtualbox/private_key"   
+      ansible_ssh_private_key_file: "../vagrant/ubuntu-24.04/.vagrant/machines/ubuntu-24-04-vm/virtualbox/private_key"
 
     ubuntu-25-10-vm:
-      ansible_host: 192.168.56.204 
+      ansible_host: 192.168.56.204
       ansible_user: vagrant
-      ansible_ssh_private_key_file: "../vagrant/ubuntu-25.10/.vagrant/machines/ubuntu-25-10-vm/virtualbox/private_key"  
- 
+      ansible_ssh_private_key_file: "../vagrant/ubuntu-25.10/.vagrant/machines/ubuntu-25-10-vm/virtualbox/private_key"
+
     fedora-42-vm:
-      ansible_host: 192.168.56.207 
+      ansible_host: 192.168.56.207
       ansible_user: vagrant
-      ansible_ssh_private_key_file: "../vagrant/fedora-42/.vagrant/machines/fedora-42-vm/virtualbox/private_key"  
-      ansible_ssh_common_args: '-o "SetEnv TERM=dumb"' 
+      ansible_ssh_private_key_file: "../vagrant/fedora-42/.vagrant/machines/fedora-42-vm/virtualbox/private_key"
+      ansible_ssh_common_args: '-o "SetEnv TERM=dumb"'
 
     fedora-43-vm:
-      ansible_host: 192.168.56.206 
+      ansible_host: 192.168.56.206
       ansible_user: vagrant
-      ansible_ssh_private_key_file: "../vagrant/fedora-43/.vagrant/machines/fedora-43-vm/virtualbox/private_key"  
+      ansible_ssh_private_key_file: "../vagrant/fedora-43/.vagrant/machines/fedora-43-vm/virtualbox/private_key"
       ansible_ssh_common_args: '-o "SetEnv TERM=dumb"'
 
     arch:
-      ansible_host: 192.168.56.208 
+      ansible_host: 192.168.56.208
       ansible_user: vagrant
-      ansible_ssh_private_key_file: "../vagrant/arch/.vagrant/machines/arch/virtualbox/private_key"   
+      ansible_ssh_private_key_file: "../vagrant/arch/.vagrant/machines/arch/virtualbox/private_key"
 
 all:
   vars:

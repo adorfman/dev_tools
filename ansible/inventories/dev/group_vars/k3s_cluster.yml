@@ -1,0 +1,11 @@
+system_users:
+  dev:
+    name: dev
+    home: /home/dev
+    uid: 1101
+    shell: /bin/bash
+    ssh_pubkey: |-
+      ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAICTPcWykwb3nGEjiLyFH+oEp4RaYGFN45QBZX1dtTOpZ
+    extra_setup: true
+admins:
+  - dev
