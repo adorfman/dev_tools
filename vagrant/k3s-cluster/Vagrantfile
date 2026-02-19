@@ -12,10 +12,10 @@ unless File.respond_to?(:exists?)
   end
 end
 
-# IP_ADDRESS="192.168.57.100"
+#IP_ADDRESS="192.168.57.100"
 # SSH_FORWARD_PORT=2300
 #IMAGE="cloud-image/debian-13"
-#HOST_ADDRESS="10.100.10.11"
+HOST_ADDRESS="10.100.10.11"
 #VM_NAME="k3s-server1-vm"
 #VCPUS=2
 #MEMORY="512"
@@ -39,19 +39,48 @@ servers=[
   }
 ]
 
+workers=[
+  {
+    :hostname => "k3s-worker1-vm",
+    :ip => "192.168.57.110",
+    :box => "cloud-image/debian-13",
+    :ram => "512",
+    :cpu => 2,
+    :ssh_fport => 2310
+  },
+  {
+    :hostname => "k3s-worker2-vm",
+    :ip => "192.168.57.111",
+    :box => "cloud-image/debian-13",
+    :ram => "512",
+    :cpu => 2,
+    :ssh_fport => 2311
+  },
+  {
+    :hostname => "k3s-worker3-vm",
+    :ip => "192.168.57.112",
+    :box => "cloud-image/debian-13",
+    :ram => "512",
+    :cpu => 2,
+    :ssh_fport => 2312
+  }
+]
+
 Vagrant.configure("2") do |config|
 
   # fix this
-  config.trigger.after :destroy do |trigger|
-    trigger.info = "Removing known_hosts entries"
-    trigger.run = {inline: "ssh-keygen -R #{IP_ADDRESS}"}
-  end
+
 
   config.ssh.host = HOST_ADDRESS
   config.ssh.forward_agent = true
 
   servers.each do |machine|
     config.vm.define machine[:hostname] do |node|
+
+      config.trigger.after :destroy do |trigger|
+        trigger.info = "Removing known_hosts entries"
+        trigger.run = {inline: "ssh-keygen -R #{machine[:ip]}"}
+      end
 
       node.vm.box = machine[:box]
       node.vm.hostname = machine[:hostname]
@@ -67,18 +96,47 @@ Vagrant.configure("2") do |config|
 
       node.vm.provider "virtualbox" do |vb|
          vb.gui = false
-         vb.cpus   = VCPUS
-         vb.memory = MEMORY
+         vb.cpus   = machine[:cpu]
+         vb.memory = machine[:ram]
       end
 
     end
   end
 
-  config.vm.provision "ansible" do |ansible|
-    ansible.playbook = "../../ansible/k3s-cluster.yml"
-    ansible.inventory_path = "../../ansible/inventories/dev"
-    #ansible.tags=[ "base-setup","cleanup" ]
+  workers.each do |machine|
+    config.vm.define machine[:hostname] do |node|
+
+      config.trigger.after :destroy do |trigger|
+        trigger.info = "Removing known_hosts entries"
+        trigger.run = {inline: "ssh-keygen -R #{machine[:ip]}"}
+      end
+
+      node.vm.box = machine[:box]
+      node.vm.hostname = machine[:hostname]
+
+      node.vm.network :forwarded_port, guest: 22, host_ip: "0.0.0.0", host: machine[:ssh_fport], id: "ssh"
+      node.vm.network "private_network", ip: machine[:ip]
+
+      if Vagrant.has_plugin?("vagrant-vbguest")
+        config.vbguest.auto_update = false
+      end
+
+      config.vm.synced_folder ".", "/vagrant", disabled: true
+
+      node.vm.provider "virtualbox" do |vb|
+         vb.gui = false
+         vb.cpus   = machine[:cpu]
+         vb.memory = machine[:ram]
+      end
+
+    end
   end
+
+  # config.vm.provision "ansible" do |ansible|
+  #   ansible.playbook = "../../ansible/k3s-cluster.yml"
+  #   ansible.inventory_path = "../../ansible/inventories/dev"
+  #   #ansible.tags=[ "base-setup","cleanup" ]
+  # end
 
   # config.vm.define VM_NAME
   # config.vm.box = IMAGE

@@ -1,2 +1,3 @@
 debian_13_base_packages__to_merge:
   - fastfetch
+  - lsd
