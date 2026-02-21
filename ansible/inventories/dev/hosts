@@ -26,10 +26,14 @@ k3s_servers:
         port: 6443
     haproxy_frontends:
      - name: k3s_control
-       address: ''
+       address: "{{ keepalived_vip }}"
        port: 6443
        backend: k3s_servers
        tcplog: true
+    k3s_version: 'v1.34.4+k3s1'
+    #k3s_token: '78e82e4275e4f7d1c6ed8564a6a4179e26d51d1a735816503decbe8e022dc08f'
+    k3s_api_address: "{{ keepalived_vip }}"
+    k3s_api_port: 6443
 
 k3s_workers:
   hosts:

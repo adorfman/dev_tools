@@ -102,4 +102,73 @@
               state: started
               enabled: true
 
-          - debug: var=groups[k3s_server_group]
+          - name: Get the token if randomly generated
+            when: token is not defined
+            block:
+              - name: Wait for token
+                ansible.builtin.wait_for:
+                  path: /var/lib/rancher/k3s/server/token
+
+              - name: Read node-token from master
+                ansible.builtin.slurp:
+                  src: /var/lib/rancher/k3s/server/token
+                register: k3s_server_node_token
+
+              - name: Store Master node-token
+                ansible.builtin.set_fact:
+                  k3s_token: "{{ k3s_server_node_token.content | b64decode | regex_replace('\n', '') }}"
+
+
+      - name: Start other server if any and verify status
+        when:
+          - (groups[k3s_server_group] | length) > 1
+          - inventory_hostname != groups[k3s_server_group][0] and ansible_host != groups[k3s_server_group][0]
+        block:
+          - name: Get the token from the first server
+            # noqa var-naming[no-role-prefix]
+            ansible.builtin.set_fact:
+              token: "{{ hostvars[groups[k3s_server_group][0]].k3s_token }}"
+
+          - name: Add service environment variables
+            when: extra_service_envs is defined
+            ansible.builtin.lineinfile:
+              path: "{{ systemd_dir }}/k3s.service.env"
+              line: "{{ item }}"
+            loop: "{{ extra_service_envs }}"
+
+          - name: Delete any existing token from the environment if different from the new one
+            ansible.builtin.lineinfile:
+              state: absent
+              path: "{{ systemd_dir }}/k3s.service.env"
+              regexp: "^K3S_TOKEN=\\s*(?!{{ k3s_token | regex_escape }}\\s*$)"
+
+          - name: Add the token for joining the cluster to the environment
+            no_log: true # avoid logging the server token
+            ansible.builtin.lineinfile:
+              path: "{{ systemd_dir }}/k3s.service.env"
+              line: "{{ item }}"
+            loop:
+              - "K3S_TOKEN={{ k3s_token }}"
+
+          # When using an external database, no join is needed, instead, users should be
+          # supplying the datastore-endpoint in the extra_server_args or server_config_yaml
+          - name: Copy K3s service file [HA-J]
+            ansible.builtin.template:
+              src: "k3s.service.j2"
+              dest: "{{ systemd_dir }}/k3s.service"
+              owner: root
+              group: root
+              mode: "0644"
+            vars:
+              join: "{{ not use_external_database }}"
+              cluster_init: false
+            notify: Restart K3s Service
+
+          - name: Enable and check K3s service
+            when: ansible_facts.services['k3s.service'] is not defined or ansible_facts.services['k3s.service'].state != 'running'
+            ansible.builtin.systemd:
+              name: k3s
+              daemon_reload: true
+              state: started
+              enabled: true
+
