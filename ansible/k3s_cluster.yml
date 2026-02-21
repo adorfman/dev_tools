@@ -30,3 +30,4 @@
   hosts: k3s_servers
   roles:
     - haproxy
+    - keepalived
