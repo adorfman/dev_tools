@@ -50,6 +50,11 @@
         state: started
         enabled: true
 
+    - ansible.builtin.debug:
+        msg: '{{ groups["k3s_servers"] | map("extract", hostvars, "ansible_host") | list }}'
+
+#    - ansible.builtin.debug:
+#        msg: '{{ groups["k3s_servers"].keys() | json_query("[].{name: name, age: age}")  | list }}'
       #become: true
 #    - name: lxd install
 #      include_role:

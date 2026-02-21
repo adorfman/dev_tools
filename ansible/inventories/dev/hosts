@@ -9,6 +9,23 @@ k3s_servers:
       ansible_host: 192.168.57.101
       ansible_user: vagrant
       ansible_ssh_private_key_file: "../vagrant/k3s-cluster/.vagrant/machines/k3s-server2-vm/virtualbox/private_key"
+  vars:
+    haproxy_backends:
+    - name: k3s_servers
+      balance: roundrobin
+      backend_servers:
+      - name:  k3s-server1-vm
+        address: 192.168.57.100
+        port: 6443
+      - name:  k3s-server2-vm
+        address: 192.168.57.101
+        port: 6443
+    haproxy_frontends:
+     - name: k3s_control
+       address: ''
+       port: 6443
+       backend: k3s_servers
+       tcplog: true
 
 k3s_workers:
   hosts:

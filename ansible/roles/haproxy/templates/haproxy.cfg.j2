@@ -47,15 +47,18 @@ frontend {{ fe.name }}
 {% endfor %}
 
 {% for be in haproxy_backends %}
+{% set cookie = be.cookie is defined and be.cookie   %}
 backend {{ be.name }}
     mode tcp
     option tcp-check
     balance {{ be.balance }}
     default-server inter 10s downinter 5s
+{% if cookie %}
     cookie SERVERID insert indirect
-    {% for backend in be.backend_servers %}
-       server {{ backend.name }} {{ backend.address }} cookie {{ backend.name }} check
-    {% endfor %}
+{% endif %}
+{% for backend in be.backend_servers %}
+       server {{ backend.name }} {{ backend.address }}:{{ backend.port }} {{ 'cookie '+ backend.name if cookie }} check
+{% endfor %}
 {% endfor %}
 
 {% if haproxy_stats %}
