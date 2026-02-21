@@ -28,6 +28,9 @@
 - name: Configure Servers
   tags: 'k3s_servers'
   hosts: k3s_servers
+  vars:
+    k3s_version: 'v1.34.4+k3s1'
   roles:
     - haproxy
     - keepalived
+    - k3s-server

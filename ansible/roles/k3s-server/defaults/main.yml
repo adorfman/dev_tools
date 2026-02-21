@@ -1,0 +1,5 @@
+---
+k3s_extra_install_envs: {}
+k3s_server_group: k3s_servers
+k3s_use_external_database: false
+k3s_systemd_dir: "/etc/systemd/system"

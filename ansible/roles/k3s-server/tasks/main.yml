@@ -1,0 +1,105 @@
+---
+- name: K3S Server Main
+  tags: k3s-server
+  become: true
+  block:
+  - name: Get k3s installed version
+
+    ansible.builtin.command: k3s --version
+    register: k3s_server_version_output
+    changed_when: false
+    ignore_errors: true
+
+  - name: Set k3s installed version
+    when: not ansible_check_mode and k3s_server_version_output.rc == 0
+    ansible.builtin.set_fact:
+      k3s_server_installed_version: "{{ k3s_server_version_output.stdout_lines[0].split(' ')[2] }}"
+
+
+  - name: Download Installer
+    when: not ansible_check_mode and ( k3s_server_version_output.rc != 0 or k3s_server_installed_version is version(k3s_version, '<') )
+    block:
+      - name: Download K3s install script
+        ansible.builtin.get_url:
+          url: https://get.k3s.io/
+          timeout: 120
+          dest: /usr/local/bin/k3s-install.sh
+          owner: root
+          group: root
+          mode: "0755"
+
+      - name: Download K3s binary
+        ansible.builtin.command:
+          cmd: /usr/local/bin/k3s-install.sh
+        environment: >-
+          {{ k3s_extra_install_envs | combine({
+            "INSTALL_K3S_SKIP_START": "true",
+            "INSTALL_K3S_VERSION": k3s_version,
+          }) }}
+        changed_when: true
+
+      - name: Init first server node
+        when: inventory_hostname == groups[k3s_server_group][0] or ansible_host == groups[k3s_server_group][0]
+        block:
+          - name: Copy K3s service file [Single/External DB]
+            # noqa var-naming[no-role-prefix]
+            when: groups[k3s_server_group] | length == 1 or k3s_use_external_database
+            ansible.builtin.template:
+              src: "k3s.service.j2"
+              dest: "{{ k3s_systemd_dir }}/k3s.service"
+              owner: root
+              group: root
+              mode: "0644"
+            vars:
+              ks3_cluster_init: false
+              join: false
+            notify: Restart K3s Service
+
+          - name: Copy K3s service file [HA-IC]
+            # noqa var-naming[no-role-prefix]
+            when:
+              - groups[k3s_server_group] | length > 1
+              - not k3s_use_external_database
+            ansible.builtin.template:
+              src: "k3s.service.j2"
+              dest: "{{ k3s_systemd_dir }}/k3s.service"
+              owner: root
+              group: root
+              mode: "0644"
+            vars:
+              ks3_cluster_init: true
+              join: false
+            notify: Restart K3s Service
+
+          - name: Add service environment variables
+            when: k3s_extra_service_envs is defined
+            ansible.builtin.lineinfile:
+              path: "{{ k3s_systemd_dir }}/k3s.service.env"
+              line: "{{ item }}"
+            loop: "{{ k3s_extra_service_envs }}"
+
+          - name: Delete any existing token from the environment if different from the new one
+            ansible.builtin.lineinfile:
+              state: absent
+              path: "{{ k3s_systemd_dir }}/k3s.service.env"
+              regexp: "^K3S_TOKEN=\\s*(?!{{ k3s_token | default('') | regex_escape }}\\s*$)"
+
+          # Add the token to the environment if it has been provided.
+          # Otherwise, let the first server create one on the first run.
+          - name: Add token as an environment variable
+            no_log: true # avoid logging the server token
+            ansible.builtin.lineinfile:
+              path: "{{ k3s_systemd_dir }}/k3s.service.env"
+              line: "K3S_TOKEN={{ k3s_token }}"
+            when: k3s_token is defined
+
+
+          - name: Enable and check K3s service
+            when: ansible_facts.services['k3s.service'] is not defined or ansible_facts.services['k3s.service'].state != 'running'
+            ansible.builtin.systemd:
+              name: k3s
+              daemon_reload: true
+              state: started
+              enabled: true
+
+          - debug: var=groups[k3s_server_group]

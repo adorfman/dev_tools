@@ -23,7 +23,7 @@ vrrp_instance haproxy-vip {
         auth_pass {{ keepalive_router_pass }}
     }
     virtual_ipaddress {
-        {{ keepalived_vip }}
+        {{ keepalived_vip }}/{{ keepalived_vip_net }}
         #192.168.57.200/24
     }
     track_script {
