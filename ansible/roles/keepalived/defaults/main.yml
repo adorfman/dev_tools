@@ -1,0 +1,5 @@
+---
+keepalived_package_name: keepalived
+keepalived_service_name: keepalived
+keepalived_template: "keepalived.conf.j2"
+
