@@ -1,0 +1,15 @@
+---
+- name: System Config
+  tags: system-config
+  become: true
+  block:
+  - name: Set multiple sysctl parameters
+    ansible.posix.sysctl:
+      name: "{{ item.name }}"
+      value: "{{ item.value }}"
+      state: present
+      sysctl_set: yes
+      reload: yes
+      sysctl_file: /etc/sysctl.d/90-ansible.conf
+    loop: "{{ sysctl_settings }}"
+

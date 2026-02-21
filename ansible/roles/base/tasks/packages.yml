@@ -1,4 +1,4 @@
-- name: Install, configure, and start Apache
+- name: Install Packages
   become: true
   block:
     - name: Update package cache
@@ -11,13 +11,13 @@
         name: "*"
         state: latest
         update_cache: yes
-      when: ansible_os_family == "Debian" 
+      when: ansible_os_family == "Debian"
 
     - name: Upgrade all packages
       ansible.builtin.dnf:
         name: "*"
         state: latest
-      when: ansible_os_family == "RedHat" 
+      when: ansible_os_family == "RedHat"
 
     - name: Run the equivalent of "pacman -Syu" as a separate step
       community.general.pacman:
