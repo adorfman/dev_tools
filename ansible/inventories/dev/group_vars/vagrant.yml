@@ -2,13 +2,13 @@ system_users:
   dev:
     name: dev
     home: /home/dev
-    uid: 1001
+    uid: 1101
     shell: /bin/bash
     ssh_pubkey: |-
       ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAICTPcWykwb3nGEjiLyFH+oEp4RaYGFN45QBZX1dtTOpZ
     extra_setup: true
 admins:
-  - rfi
+  - dev
 
 lxd_with_zfs_backend: false
-lxd_server_private_net: '192.168.56' 
+lxd_server_private_net: '192.168.56'

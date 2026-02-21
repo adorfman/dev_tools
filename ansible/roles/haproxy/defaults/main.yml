@@ -1,0 +1,12 @@
+---
+
+haproxy_package_name: haproxy
+haproxy_service_name: haproxy
+haproxy_template: "haproxy.cfg.j2"
+
+haproxy_frontends: []
+haproxy_backends: []
+
+haproxy_stats: false
+haproxy_stats_bind: '*'
+haproxy_stats_port: 1936
