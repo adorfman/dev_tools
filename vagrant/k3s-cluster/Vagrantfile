@@ -12,6 +12,7 @@ unless File.respond_to?(:exists?)
   end
 end
 
+CLUSTER_VIP="192.168.57.200"
 #IP_ADDRESS="192.168.57.100"
 # SSH_FORWARD_PORT=2300
 #IMAGE="cloud-image/debian-13"
@@ -66,9 +67,9 @@ workers=[
   }
 ]
 
-Vagrant.configure("2") do |config|
+all_hosts = servers + workers
 
-  # fix this
+Vagrant.configure("2") do |config|
 
 
   config.ssh.host = HOST_ADDRESS
@@ -130,14 +131,94 @@ Vagrant.configure("2") do |config|
          vb.memory = machine[:ram]
       end
 
+      if machine[:hostname] == "k3s-worker3-vm"
+
+        config.vm.provision "shell" do |shell|
+          shell.inline = "rm -f ~/.kube/k3s-dev.yaml "
+        end
+
+        node.vm.provision 'ansible'  do |ansible|
+          ansible.limit = "all,localhost"
+          ansible.playbook = "../../ansible/k3s_cluster.yml"
+          ansible.host_vars = Hash[ all_hosts.map { |m| [ m[:hostname], { "ansible_host" => m[:ip], "ansible_port" => 22 } ] } ]
+          ansible.groups = {
+            "localhost"   => ['127.0.0.1'],
+            "k3s_servers" => servers.map { |m| m[:hostname] },
+            "k3s_workers" => workers.map { |m| m[:hostname] },
+            "k3s_cluster:children" => ["k3s_servers", "k3s_workers"],
+          }
+          ansible.extra_vars = {
+             :k3s_version           => 'v1.34.4+k3s1',
+             :keepalived_interface  =>  'enp0s8',
+             :keepalive_router_pass =>  'f7b8953e58d472a4722d04472e6f3421',
+             :keepalived_vip =>  CLUSTER_VIP,
+             :keepalived_vip_net =>  '24',
+             :haproxy_backends => [
+               { :name =>    'k3s_servers',
+                 :balance => 'roundrobin',
+                 :backend_servers => [
+                   { :name    =>  'k3s-server1-vm',
+                     :address =>  '192.168.57.100',
+                     :port    =>  6443
+                   },
+                   { :name    =>  'k3s-server2-vm',
+                     :address =>  '192.168.57.101',
+                     :port    =>  6443
+                   }
+                 ]
+               }
+             ],
+             :haproxy_frontends => [
+               { :name    =>  'k3s_control',
+                 :address =>  CLUSTER_VIP,
+                 :port    =>  6443,
+                 :backend =>  'k3s_servers',
+                 :tcplog  =>  true
+               }
+             ],
+             :k3s_api_address =>  CLUSTER_VIP,
+             :k3s_api_port    =>  6443
+          }
+          #ansible.inventory_path = "../../ansible/inventories/dev"
+          #ansible.extra_vars = {
+          #  # Set environment variables to activate the virtual environment
+          #  virtualenv_path: "../../ansible/ansible-env/",
+          #  # Pass the activation command to be executed before Ansible runs
+          #  ansible_env: "source ../../ansible/ansible-env/bin/activate"
+          #}
+
+        end
+
+      end
+
     end
   end
 
-  # config.vm.provision "ansible" do |ansible|
-  #   ansible.playbook = "../../ansible/k3s-cluster.yml"
-  #   ansible.inventory_path = "../../ansible/inventories/dev"
-  #   #ansible.tags=[ "base-setup","cleanup" ]
-  # end
+
+
+  #config.vm.define "node" do |node|
+  #  node.vm.provision 'ansible', type: "ansible", run: "never" do |ansible|
+  #    ansible.limit = "all"
+  #    ansible.playbook = "../../ansible/k3s_cluster.yml"
+  #    ansible.inventory_path = "../../ansible/inventories/dev"
+  #    #ansible.extra_vars = {
+  #    #  # Set environment variables to activate the virtual environment
+  #    #  virtualenv_path: "../../ansible/ansible-env/",
+  #    #  # Pass the activation command to be executed before Ansible runs
+  #    #  ansible_env: "source ../../ansible/ansible-env/bin/activate"
+  #    #}
+
+  #  end
+  #end
+
+  #config.vm.provision "shell" do |shell|
+  #  shell.inline = "source /path/to/your/virtualenv/bin/activate && echo 'Virtual environment activated'"
+  #end
+
+  #config.vm.provision "ansible_local" do |ansible|
+  #  ansible.playbook = "playbook.yml"
+  #  # Ansible will now run within the activated virtual environment
+  #end
 
   # config.vm.define VM_NAME
   # config.vm.box = IMAGE
