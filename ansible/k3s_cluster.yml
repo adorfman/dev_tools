@@ -62,3 +62,10 @@
     - haproxy
     - keepalived
     - k3s-server
+
+- name: Configure K3S Agent Nodes
+  tags: 'k3s_workers'
+  hosts: k3s_workers
+
+  roles:
+    - k3s-agent

@@ -30,8 +30,7 @@ k3s_servers:
        port: 6443
        backend: k3s_servers
        tcplog: true
-    k3s_version: 'v1.34.4+k3s1'
-    #k3s_token: '78e82e4275e4f7d1c6ed8564a6a4179e26d51d1a735816503decbe8e022dc08f'
+#    k3s_version: "group_vars['k3s_cluster'].k3s_version"
     k3s_api_address: "{{ keepalived_vip }}"
     k3s_api_port: 6443
 
@@ -49,12 +48,19 @@ k3s_workers:
       ansible_host: 192.168.57.112
       ansible_user: vagrant
       ansible_ssh_private_key_file: "../vagrant/k3s-cluster/.vagrant/machines/k3s-worker3-vm/virtualbox/private_key"
-
+  vars:
+#    k3s_version: "group_vars['k3s_cluster'].k3s_version"
+#    k3s_api_address: "group_vars['k3s_cluster'].k3s_api_address"
+#
+#    k3s_api_port: "group_vars['k3s_cluster'].k3s_api_port"
 
 k3s_cluster:
   children:
     k3s_servers:
     k3s_workers:
+  vars:
+    k3s_version: 'v1.34.4+k3s1'
+
 
 vagrant:
   hosts:
