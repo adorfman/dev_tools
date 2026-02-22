@@ -1,3 +1,28 @@
+- name: Local Setup
+  tags: k3s_local
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  tasks:
+    - name: Get local home directory
+      set_fact:
+        local_home: "{{ lookup('env', 'HOME') }}"
+
+    - name: debug through ansible.env
+      debug: var=local_home
+
+    - name: Get local user via whoami
+      local_action: command whoami
+      register: local_user
+
+    - name: Ensure .kube directory exists
+      ansible.builtin.file:
+        path: "{{ local_home }}/.kube"
+        state: directory
+        mode: '0755'
+        owner: "{{ local_user.stdout }}"
+        group: "{{ local_user.stdout }}"
+
 - name: Configure Base Systems
   hosts: k3s_cluster
   environment:

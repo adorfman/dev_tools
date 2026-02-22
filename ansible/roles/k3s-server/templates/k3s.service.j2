@@ -31,6 +31,8 @@ ExecStart=/usr/local/bin/k3s \
 {% if k3s_cluster_init %}
         '--cluster-init' \
 {% endif %}
+        '--node-taint' \
+        'CriticalAddonsOnly=true:NoExecute' \
         '--write-kubeconfig-mode=644' \
         '--disable' \
         'traefik' \
@@ -39,5 +41,5 @@ ExecStart=/usr/local/bin/k3s \
         '--token' \
         '{{ k3s_token }}'\
         '--tls-san={{ k3s_api_address }}' \
-       {% if join == true %}--server https://{{ k3s_api_address }}:{{ k3s_api_port }} {% endif %} \
+        {% if join == true %}--server https://{{ k3s_api_address }}:{{ k3s_api_port }} {% endif %} \
 
