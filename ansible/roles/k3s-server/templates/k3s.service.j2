@@ -38,8 +38,6 @@ ExecStart=/usr/local/bin/k3s \
         'traefik' \
         '--node-ip={{ hostvars[inventory_hostname]["ansible_host"] }}' \
         '--flannel-iface=enp0s8' \
-        '--token' \
-        '{{ k3s_token }}'\
         '--tls-san={{ k3s_api_address }}' \
         {% if join == true %}--server https://{{ k3s_api_address }}:{{ k3s_api_port }} {% endif %} \
 

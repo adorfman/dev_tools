@@ -5,7 +5,6 @@
   become: true
   block:
   - name: Get k3s installed version
-
     ansible.builtin.command: k3s --version
     register: k3s_server_version_output
     changed_when: false
@@ -84,12 +83,28 @@
               join: false
             notify: Restart K3s Service
 
+          - name: Run Restart
+            meta: flush_handlers
+
           - name: Add service environment variables
             when: k3s_extra_service_envs is defined
             ansible.builtin.lineinfile:
               path: "{{ k3s_systemd_dir }}/k3s.service.env"
               line: "{{ item }}"
             loop: "{{ k3s_extra_service_envs }}"
+
+          - name: Wait for token
+            ansible.builtin.wait_for:
+              path: /var/lib/rancher/k3s/server/token
+
+          - name: Read node-token from master
+            ansible.builtin.slurp:
+              src: /var/lib/rancher/k3s/server/token
+            register: k3s_server_node_token
+
+          - name: Store Master node-token
+            ansible.builtin.set_fact:
+              k3s_token: "{{ k3s_server_node_token.content | b64decode | regex_replace('\n', '') }}"
 
           - name: Delete any existing token from the environment if different from the new one
             ansible.builtin.lineinfile:
@@ -115,22 +130,6 @@
               state: started
               enabled: true
 
-          - name: Get the token if randomly generated
-            when: token is not defined
-            block:
-              - name: Wait for token
-                ansible.builtin.wait_for:
-                  path: /var/lib/rancher/k3s/server/token
-
-              - name: Read node-token from master
-                ansible.builtin.slurp:
-                  src: /var/lib/rancher/k3s/server/token
-                register: k3s_server_node_token
-
-              - name: Store Master node-token
-                ansible.builtin.set_fact:
-                  k3s_token: "{{ k3s_server_node_token.content | b64decode | regex_replace('\n', '') }}"
-
 
       - name: Start other server if any and verify status
         when:
@@ -138,9 +137,8 @@
           - inventory_hostname != groups[k3s_server_group][0] and ansible_host != groups[k3s_server_group][0]
         block:
           - name: Get the token from the first server
-
             ansible.builtin.set_fact:
-              k3s_token: "{{ hostvars[groups[k3s_server_group][0]].k3s_token }}"
+              k3s_token: "{{ hostvars[groups[k3s_server_group][0]].k3s_token  }}"
 
           - name: Add service environment variables
             when: extra_service_envs is defined
@@ -210,6 +208,6 @@
     - name: Copy Cluster config to local
       ansible.builtin.fetch:
         src:  "{{ temp_dir.path }}/k3s-dev.yaml"
-        dest: "{{ hostvars['localhost']['local_home'] }}/.kube/k3s-dev.yaml"
+        dest: "{{ hostvars['localhost']['local_home'] }}/.kube/k3s-dev2.yaml"
         flat: yes
 
