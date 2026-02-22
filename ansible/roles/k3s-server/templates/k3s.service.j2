@@ -28,7 +28,7 @@ ExecStartPre=-/sbin/modprobe br_netfilter
 ExecStartPre=-/sbin/modprobe overlay
 ExecStart=/usr/local/bin/k3s \
     server \
-{% if ks3_cluster_init %}
+{% if k3s_cluster_init %}
         '--cluster-init' \
 {% endif %}
         '--write-kubeconfig-mode=644' \

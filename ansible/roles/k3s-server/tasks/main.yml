@@ -15,6 +15,20 @@
     ansible.builtin.set_fact:
       k3s_server_installed_version: "{{ k3s_server_version_output.stdout_lines[0].split(' ')[2] }}"
 
+  - name: Get Cluster Data
+    when: not ansible_check_mode and ( k3s_server_version_output.rc == 0  )
+          and ( inventory_hostname == groups[k3s_server_group][0] or ansible_host == groups[k3s_server_group][0]  )
+    block:
+    - name: Read node-token from master
+      ansible.builtin.slurp:
+        src: /var/lib/rancher/k3s/server/token
+      register: k3s_server_node_token
+
+    - name: Store Master node-token
+      ansible.builtin.set_fact:
+        k3s_token: "{{ k3s_server_node_token.content | b64decode | regex_replace('\n', '') }}"
+
+  - debug: var=k3s_token
 
   - name: Download Installer
     when: not ansible_check_mode and ( k3s_server_version_output.rc != 0 or k3s_server_installed_version is version(k3s_version, '<') )
@@ -51,7 +65,7 @@
               group: root
               mode: "0644"
             vars:
-              ks3_cluster_init: false
+              k3s_cluster_init: false
               join: false
             notify: Restart K3s Service
 
@@ -67,7 +81,7 @@
               group: root
               mode: "0644"
             vars:
-              ks3_cluster_init: true
+              k3s_cluster_init: true
               join: false
             notify: Restart K3s Service
 
@@ -125,27 +139,27 @@
           - inventory_hostname != groups[k3s_server_group][0] and ansible_host != groups[k3s_server_group][0]
         block:
           - name: Get the token from the first server
-            # noqa var-naming[no-role-prefix]
+
             ansible.builtin.set_fact:
-              token: "{{ hostvars[groups[k3s_server_group][0]].k3s_token }}"
+              k3s_token: "{{ hostvars[groups[k3s_server_group][0]].k3s_token }}"
 
           - name: Add service environment variables
             when: extra_service_envs is defined
             ansible.builtin.lineinfile:
-              path: "{{ systemd_dir }}/k3s.service.env"
+              path: "{{ k3s_systemd_dir }}/k3s.service.env"
               line: "{{ item }}"
             loop: "{{ extra_service_envs }}"
 
           - name: Delete any existing token from the environment if different from the new one
             ansible.builtin.lineinfile:
               state: absent
-              path: "{{ systemd_dir }}/k3s.service.env"
+              path: "{{ k3s_systemd_dir }}/k3s.service.env"
               regexp: "^K3S_TOKEN=\\s*(?!{{ k3s_token | regex_escape }}\\s*$)"
 
           - name: Add the token for joining the cluster to the environment
             no_log: true # avoid logging the server token
             ansible.builtin.lineinfile:
-              path: "{{ systemd_dir }}/k3s.service.env"
+              path: "{{ k3s_systemd_dir }}/k3s.service.env"
               line: "{{ item }}"
             loop:
               - "K3S_TOKEN={{ k3s_token }}"
@@ -155,13 +169,13 @@
           - name: Copy K3s service file [HA-J]
             ansible.builtin.template:
               src: "k3s.service.j2"
-              dest: "{{ systemd_dir }}/k3s.service"
+              dest: "{{ k3s_systemd_dir }}/k3s.service"
               owner: root
               group: root
               mode: "0644"
             vars:
-              join: "{{ not use_external_database }}"
-              cluster_init: false
+              join: "{{ not k3s_use_external_database }}"
+              k3s_cluster_init: false
             notify: Restart K3s Service
 
           - name: Enable and check K3s service
