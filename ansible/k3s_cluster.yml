@@ -24,6 +24,7 @@
         group: "{{ local_user.stdout }}"
 
 - name: Configure Base Systems
+  any_errors_fatal: true
   hosts: k3s_cluster
   environment:
     PATH: "/snap/bin:{{ ansible_env.PATH }}"
@@ -34,6 +35,9 @@
   roles:
     - base
   tasks:
+    - name: Ping all hosts to verify connectivity
+      ansible.builtin.ping:
+
     - name:
       tags: 'cleanup'
       become: true

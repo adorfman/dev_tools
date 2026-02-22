@@ -6,30 +6,31 @@
   become: false
   file:
     path: "{{ item }}"
-    mode: g+rwx 
+    mode: g+rwx
   with_items:
     - "{{ ansible_env.SSH_AUTH_SOCK|dirname }}"
     - "{{ ansible_env.SSH_AUTH_SOCK }}"
 
 - name: Dotfiles Repo
   become: true
-  become_user: "{{ system_users.dev.name  }}" 
+  become_user: "{{ system_users.dev.name  }}"
   ansible.builtin.git:
     repo: 'git@github.com:adorfman/dotfiles.git'
     dest: "{{ system_users.dev.home }}/dot_files"
     single_branch: yes
     version: main
     accept_hostkey: true
-
+  ignore_errors: true
 #- name: Fix Dotfile Permissions
 #  become: true
 #  ansible.builtin.file:
-#    path:  "{{ system_users.dev.home }}/dot_files" 
+#    path:  "{{ system_users.dev.home }}/dot_files"
 #    owner: "{{ system_users.dev.name }}"
 #    group: "{{ system_users.dev.name }}"
 #    recurse: yes
 
 - name: Install Dotfiles
-  become: true 
-  become_user: "{{ system_users.dev.name }}" 
-  ansible.builtin.shell: "{{ system_users.dev.home }}/dot_files/bin/dfm" 
+  become: true
+  become_user: "{{ system_users.dev.name }}"
+  ansible.builtin.shell: "{{ system_users.dev.home }}/dot_files/bin/dfm"
+  ignore_errors: true

@@ -39,5 +39,8 @@ ExecStart=/usr/local/bin/k3s \
         '--node-ip={{ hostvars[inventory_hostname]["ansible_host"] }}' \
         '--flannel-iface=enp0s8' \
         '--tls-san={{ k3s_api_address }}' \
-        {% if join == true %}--server https://{{ k3s_api_address }}:{{ k3s_api_port }} {% endif %} \
+        {% if join == true %}
+        '--server' \
+        'https://{{ hostvars[groups[k3s_server_group][0]]["ansible_host"] }}:{{ k3s_api_port }}' \
+        {% endif %}
 

@@ -12,6 +12,14 @@ vrrp_script chk_haproxy {
     weight 50
 }
 
+# vrrp_script chk_http_port {
+#     script "</dev/tcp/127.0.0.1/80"
+#     interval 1
+#     weight -2
+#     fall 2
+#     rise 2
+# }
+
 vrrp_instance haproxy-vip {
     interface {{ keepalived_interface }}
     state BACKUP
@@ -24,7 +32,6 @@ vrrp_instance haproxy-vip {
     }
     virtual_ipaddress {
         {{ keepalived_vip }}/{{ keepalived_vip_net }}
-        #192.168.57.200/24
     }
     track_script {
         chk_haproxy
