@@ -184,30 +184,40 @@
               enabled: true
 
   - name: Get Cluster Config
-    when: inventory_hostname == groups[k3s_server_group][0] or ansible_host == groups[k3s_server_group][0]
+    when:  hostvars['localhost'] is defined and hostvars['localhost']['local_home'] is defined
+           and (inventory_hostname == groups[k3s_server_group][0] or ansible_host == groups[k3s_server_group][0])
     block:
-    - name: Create a temporary file for modification
-      tempfile:
-        state: directory
-      register: temp_dir
+    - name: Check if local file exists
+      ansible.builtin.stat:
+        path: "{{ hostvars['localhost']['local_home'] }}/.kube/k3s-dev.yaml"
+      register: local_file_stat
+      delegate_to: localhost
 
-    - name: Copy source file to temporary location
-      copy:
-        src:   /etc/rancher/k3s/k3s.yaml
-        dest: "{{ temp_dir.path }}/k3s-dev.yaml"
-        mode: '0644'
-        remote_src: yes
+    - name: Get Config With Cluster VIP
+      when: not local_file_stat.stat.exists
+      block:
+      - name: Create a temporary file for modification
+        tempfile:
+          state: directory
+        register: temp_dir
 
-    - name: Replace Server With VIP
-      ansible.builtin.lineinfile:
-        path:   "{{ temp_dir.path }}/k3s-dev.yaml"
-        regexp: '^(.*server:\s*https://)127.0.0.1:6443(.*)$'
-        line: '\g<1>{{ k3s_api_address }}:{{ k3s_api_port  }}\2'
-        backrefs: yes
+      - name: Copy source file to temporary location
+        copy:
+          src:   /etc/rancher/k3s/k3s.yaml
+          dest: "{{ temp_dir.path }}/k3s-dev.yaml"
+          mode: '0644'
+          remote_src: yes
 
-    - name: Copy Cluster config to local
-      ansible.builtin.fetch:
-        src:  "{{ temp_dir.path }}/k3s-dev.yaml"
-        dest: "{{ hostvars['localhost']['local_home'] }}/.kube/k3s-dev2.yaml"
-        flat: yes
+      - name: Replace Server With VIP
+        ansible.builtin.lineinfile:
+          path:   "{{ temp_dir.path }}/k3s-dev.yaml"
+          regexp: '^(.*server:\s*https://)127.0.0.1:6443(.*)$'
+          line: '\g<1>{{ k3s_api_address }}:{{ k3s_api_port  }}\2'
+          backrefs: yes
+
+      - name: Copy Cluster config to local
+        ansible.builtin.fetch:
+          src:  "{{ temp_dir.path }}/k3s-dev.yaml"
+          dest: "{{ hostvars['localhost']['local_home'] }}/.kube/k3s-dev.yaml"
+          flat: yes
 
