@@ -1,7 +1,7 @@
 # -*- mode: ruby -*-
 # vi: set ft=ruby :
 #
-  
+
 # Monkey patch broken vagrant-vbguest plugin referencing deprecated functioon
 unless File.respond_to?(:exists?)
   class << File
@@ -12,13 +12,46 @@ unless File.respond_to?(:exists?)
   end
 end
 
+
+
+
+# Stupid monkey patch so the disk size plugin works on WSL1.
+# This isn't a complete solution and will now break it everywhere
+# else
+#
+require File.expand_path('~/.vagrant.d/gems/3.3.8/gems/vagrant-disksize-0.1.3/lib/vagrant/disksize/actions.rb')
+
+module Vagrant
+  module Disksize
+    class Action
+      class ResizeDisk
+
+        def generate_resizable_disk(disk)
+
+          src = disk[:file]
+          src_extn = File.extname(src)
+          src_path = File.dirname(src)
+          src_base = File.basename(src, src_extn)
+
+          # preprends './' and breaks things
+          #dst = File.join(src_path, src_base) + '.vdi'
+          new_dst = src_base + '.vdi'
+          disk.merge({ uuid: "(undefined)", file: new_dst })
+        end
+
+      end
+    end
+  end
+end
+
+
 IP_ADDRESS="192.168.56.203"
 SSH_FORWARD_PORT=2223
 IMAGE="cloud-image/debian-13"
 HOST_ADDRESS="10.100.10.11"
 VM_NAME="debian-13-vm"
 VCPUS=2
-MEMORY="2048"  
+MEMORY="2048"
 
 Vagrant.configure("2") do |config|
 
@@ -30,9 +63,13 @@ Vagrant.configure("2") do |config|
   config.ssh.host = HOST_ADDRESS
   config.ssh.forward_agent = true
 
-  config.vm.define VM_NAME 
+  config.vm.define VM_NAME
   config.vm.box = IMAGE
   config.vm.hostname = VM_NAME
+  config.disksize.size = "20GB"
+  # very broken on  WSL1 and not easy to fix, code has no concept the Vagrant
+  # ruby code running in WSL1 while VirtualBox sees Windows path names
+  #config.vm.disk :disk, size: "20GB", primary: true #, file:  'H:\VMs\debian-13_debian-13-vm_1772097723820_89516'
   config.vm.network :forwarded_port, guest: 22, host_ip: "0.0.0.0", host: SSH_FORWARD_PORT, id: "ssh"
   config.vm.network "private_network", ip: IP_ADDRESS
 
@@ -45,15 +82,15 @@ Vagrant.configure("2") do |config|
   config.vm.provider "virtualbox" do |vb|
     # Display the VirtualBox GUI when booting the machine
     vb.gui = true
-  
+
     # Customize the amount of memory on the VM:
-    vb.cpus   = VCPUS  
+    vb.cpus   = VCPUS
     vb.memory = MEMORY
-  end 
+  end
 
   config.vm.provision "ansible" do |ansible|
     ansible.playbook = "../../ansible/vagrant_machines.yml"
-    ansible.inventory_path = "../../ansible/inventories/dev" 
+    ansible.inventory_path = "../../ansible/inventories/dev"
     ansible.tags=[ "base-setup","cleanup" ]
   end
 
