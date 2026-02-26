@@ -1,0 +1,44 @@
+---
+# tasks file for roles/base
+- name: K3S Node Setup
+  tags: k3s-node-setup
+
+  block:
+    - name: Classify hosts depending on their OS distribution
+      ansible.builtin.group_by:
+        key: os_{{ ansible_facts['distribution'] }}
+
+    - debug: var=groups
+
+    - name: "Include vars for {{ ansible_facts['distribution'] }}"
+      include_vars: "{{ item }}"
+      with_first_found:
+        - files:
+            -  "os_{{ ansible_facts['distribution'] }}.yml"
+          skip: true
+          paths:
+          - "{{ role_path }}/vars"
+
+    - name: "Include vars for {{ ansible_facts['distribution'] }}_{{ ansible_facts['distribution_major_version']  }}"
+      include_vars: "{{ item }}"
+      with_first_found:
+        - files:
+            -  "os_{{ ansible_facts['distribution'] }}_{{ ansible_facts['distribution_major_version']  }}.yml"
+          skip: true
+          paths:
+          - "{{ role_path }}/vars"
+
+    - name: Merge base_packages
+      merge_vars:
+        suffix_to_merge: packages__to_merge
+        merged_var_name: k3s_node_packages
+        expected_type: 'list'
+
+    - debug: var=k3s_node_packages
+
+    - name: Install required packages
+      ansible.builtin.package:
+        name: "{{ k3s_node_packages }}"
+        state: present
+        update_cache: yes
+

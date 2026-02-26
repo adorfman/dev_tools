@@ -14,15 +14,19 @@
       include_vars: "{{ item }}"
       with_first_found:
         - files:
-            -  "vars/os_{{ ansible_facts['distribution'] }}.yml"
+            -  "os_{{ ansible_facts['distribution'] }}.yml"
           skip: true
+          paths:
+          - "{{ role_path }}/vars"
 
     - name: "Include vars for {{ ansible_facts['distribution'] }}_{{ ansible_facts['distribution_major_version']  }}"
       include_vars: "{{ item }}"
       with_first_found:
         - files:
-            -  "vars/os_{{ ansible_facts['distribution'] }}_{{ ansible_facts['distribution_major_version']  }}.yml"
+            -  "os_{{ ansible_facts['distribution'] }}_{{ ansible_facts['distribution_major_version']  }}.yml"
           skip: true
+          paths:
+          - "{{ role_path }}/vars"
 
     - name: Merge base_packages
       merge_vars:
