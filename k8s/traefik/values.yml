@@ -27,7 +27,7 @@ api:
 ingressRoute:
   dashboard:
     enabled: true
-    matchRule: Host(`dashboard.k8s-dev.localhost`)
+    matchRule: Host(`dashboard.k8s.dev`)
     entryPoints:
       - websecure
     middlewares:
