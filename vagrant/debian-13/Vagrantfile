@@ -21,6 +21,7 @@ end
 #
 require File.expand_path('~/.vagrant.d/gems/3.3.8/gems/vagrant-disksize-0.1.3/lib/vagrant/disksize/actions.rb')
 
+# https://github.com/sprotheroe/vagrant-disksize/blob/master/lib/vagrant/disksize/actions.rb
 module Vagrant
   module Disksize
     class Action

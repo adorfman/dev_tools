@@ -12,6 +12,32 @@ unless File.respond_to?(:exists?)
   end
 end
 
+require File.expand_path('~/.vagrant.d/gems/3.3.8/gems/vagrant-disksize-0.1.3/lib/vagrant/disksize/actions.rb')
+
+# https://github.com/sprotheroe/vagrant-disksize/blob/master/lib/vagrant/disksize/actions.rb
+module Vagrant
+  module Disksize
+    class Action
+      class ResizeDisk
+
+        def generate_resizable_disk(disk)
+
+          src = disk[:file]
+          src_extn = File.extname(src)
+          src_path = File.dirname(src)
+          src_base = File.basename(src, src_extn)
+
+          # preprends './' and breaks things
+          #dst = File.join(src_path, src_base) + '.vdi'
+          new_dst = src_base + '.vdi'
+          disk.merge({ uuid: "(undefined)", file: new_dst })
+        end
+
+      end
+    end
+  end
+end
+
 CLUSTER_VIP="192.168.57.200"
 #IP_ADDRESS="192.168.57.100"
 # SSH_FORWARD_PORT=2300
@@ -45,7 +71,7 @@ workers=[
     :hostname => "k3s-worker1-vm",
     :ip => "192.168.57.110",
     :box => "cloud-image/debian-13",
-    :ram => "1024",
+    :ram => "2024",
     :cpu => 2,
     :ssh_fport => 2310
   },
@@ -53,7 +79,7 @@ workers=[
     :hostname => "k3s-worker2-vm",
     :ip => "192.168.57.111",
     :box => "cloud-image/debian-13",
-    :ram => "1024",
+    :ram => "2024",
     :cpu => 2,
     :ssh_fport => 2311
   },
@@ -61,7 +87,7 @@ workers=[
     :hostname => "k3s-worker3-vm",
     :ip => "192.168.57.112",
     :box => "cloud-image/debian-13",
-    :ram => "1024",
+    :ram => "2024",
     :cpu => 2,
     :ssh_fport => 2312
   }
@@ -94,6 +120,10 @@ Vagrant.configure("2") do |config|
       #  config.vbguest.auto_update = false
       end
 
+     if Vagrant.has_plugin?("vagrant-disksize")
+        node.disksize.size = "20GB"
+      end
+
       config.vm.synced_folder ".", "/vagrant", disabled: true
 
       node.vm.provider "virtualbox" do |vb|
@@ -101,6 +131,24 @@ Vagrant.configure("2") do |config|
          vb.cpus   = machine[:cpu]
          vb.memory = machine[:ram]
       end
+
+      node.vm.provision "shell", inline: <<-SHELL
+  # Set desired swap size in megabytes
+  swapsize=1024
+
+  # Check if swap file already exists
+  if ! grep -q "swapfile" /etc/fstab; then
+    echo "Creating swap file..."
+    fallocate -l ${swapsize}M /swapfile
+    chmod 600 /swapfile
+    mkswap /swapfile
+    swapon /swapfile
+    echo '/swapfile none swap defaults 0 0' >> /etc/fstab
+  else
+    echo "Swap file already exists. Skipping creation."
+  fi
+
+SHELL
 
     end
   end
@@ -115,6 +163,9 @@ Vagrant.configure("2") do |config|
 
       node.vm.box = machine[:box]
       node.vm.hostname = machine[:hostname]
+      if Vagrant.has_plugin?("vagrant-disksize")
+        node.disksize.size = "20GB"
+      end
 
       node.vm.network :forwarded_port, guest: 22, host_ip: "0.0.0.0", host: machine[:ssh_fport], id: "ssh"
       node.vm.network "private_network", ip: machine[:ip]
@@ -130,6 +181,25 @@ Vagrant.configure("2") do |config|
          vb.cpus   = machine[:cpu]
          vb.memory = machine[:ram]
       end
+
+      node.vm.provision "shell", inline: <<-SHELL
+  # Set desired swap size in megabytes
+  swapsize=1024
+
+  # Check if swap file already exists
+  if ! grep -q "swapfile" /etc/fstab; then
+    echo "Creating swap file..."
+    fallocate -l ${swapsize}M /swapfile
+    chmod 600 /swapfile
+    mkswap /swapfile
+    swapon /swapfile
+    echo '/swapfile none swap defaults 0 0' >> /etc/fstab
+  else
+    echo "Swap file already exists. Skipping creation."
+  fi
+
+SHELL
+
 
       if machine[:hostname] == "k3s-worker3-vm"
 
@@ -188,61 +258,7 @@ Vagrant.configure("2") do |config|
           #}
 
         end
-
       end
-
     end
   end
-
-
-
-  #config.vm.define "node" do |node|
-  #  node.vm.provision 'ansible', type: "ansible", run: "never" do |ansible|
-  #    ansible.limit = "all"
-  #    ansible.playbook = "../../ansible/k3s_cluster.yml"
-  #    ansible.inventory_path = "../../ansible/inventories/dev"
-  #    #ansible.extra_vars = {
-  #    #  # Set environment variables to activate the virtual environment
-  #    #  virtualenv_path: "../../ansible/ansible-env/",
-  #    #  # Pass the activation command to be executed before Ansible runs
-  #    #  ansible_env: "source ../../ansible/ansible-env/bin/activate"
-  #    #}
-
-  #  end
-  #end
-
-  #config.vm.provision "shell" do |shell|
-  #  shell.inline = "source /path/to/your/virtualenv/bin/activate && echo 'Virtual environment activated'"
-  #end
-
-  #config.vm.provision "ansible_local" do |ansible|
-  #  ansible.playbook = "playbook.yml"
-  #  # Ansible will now run within the activated virtual environment
-  #end
-
-  # config.vm.define VM_NAME
-  # config.vm.box = IMAGE
-  # config.vm.hostname = VM_NAME
-  # config.vm.network :forwarded_port, guest: 22, host_ip: "0.0.0.0", host: SSH_FORWARD_PORT, id: "ssh"
-  # config.vm.network "private_network", ip: IP_ADDRESS
-
-  # if Vagrant.has_plugin?("vagrant-vbguest")
-  #   config.vbguest.auto_update = false
-  # end
-
-  # config.vm.synced_folder ".", "/vagrant", disabled: true
-
-  # config.vm.provider "virtualbox" do |vb|
-  #   vb.gui = false
-  #   vb.cpus   = VCPUS
-  #   vb.memory = MEMORY
-  #   #vb.destroy_unused_network_interfaces = true
-  # end
-
-  # config.vm.provision "ansible" do |ansible|
-  #   ansible.playbook = "../../ansible/vagrant_machines.yml"
-  #   ansible.inventory_path = "../../ansible/inventories/dev"
-  #   ansible.tags=[ "base-setup","cleanup" ]
-  # end
-
 end
