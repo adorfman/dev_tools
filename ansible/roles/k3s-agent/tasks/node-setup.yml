@@ -42,3 +42,10 @@
         state: present
         update_cache: yes
 
+    - name: Loading required kernel modules
+      community.general.modprobe:
+        name:  "{{ item }}"
+        state: present
+      loop:
+        - dm_crypt
+
