@@ -1,0 +1,11 @@
+helm repo add metallb https://metallb.github.io/metallb
+
+# Update Helm repositories
+helm repo update
+
+# Install MetalLB in the `metallb-system` namespace
+helm install metallb metallb/metallb  --namespace metallb-system  --create-namespace  --wait
+
+annotations:
+  service.beta.kubernetes.io/metal-lb: "true"
+  metallb.universe.tf/address-pool: dev-ip-pool

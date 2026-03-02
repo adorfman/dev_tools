@@ -1,0 +1,8 @@
+---
+- name: K3S Agent Main
+  tags: k3s-agent
+  become: true
+  block:
+  - include_tasks: node-setup.yml
+  - include_tasks: agent-setup.yml
+

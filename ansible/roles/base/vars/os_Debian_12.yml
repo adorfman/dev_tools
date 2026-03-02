@@ -1,3 +1,4 @@
 debian_12_base_packages__to_merge:
   - neofetch
+  - lsd
 

@@ -1,8 +1,9 @@
 ---
 base_packages: []
-custom_pam_ssh: false 
+custom_pam_ssh: false
 # defaults file for roles/base
 system_users: {}
-admins: [] 
+admins: []
 motd_enabled: false
 lxd_trust_password: testtest12
+sysctl_settings: []

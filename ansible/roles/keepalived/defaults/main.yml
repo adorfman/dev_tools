@@ -1,0 +1,7 @@
+---
+keepalived_package_name: keepalived
+keepalived_service_name: keepalived
+keepalived_template: "keepalived.conf.j2"
+keepalived_interface: eth0
+keepalived_vip: '127.0.0.1'
+keepalived_vip_net: '24'

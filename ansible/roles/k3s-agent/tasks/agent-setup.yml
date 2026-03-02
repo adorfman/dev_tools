@@ -1,0 +1,95 @@
+---
+- name: K3S Agent Main
+  tags: k3s-agent
+  become: true
+  block:
+  - name: Get k3s installed version
+    ansible.builtin.command: k3s --version
+    register: k3s_agent_version_output
+    changed_when: false
+    ignore_errors: true
+
+  - name: Set k3s installed version
+    when: not ansible_check_mode and k3s_agent_version_output.rc == 0
+    ansible.builtin.set_fact:
+      k3s_agent_installed_version: "{{ k3s_agent_version_output.stdout_lines[0].split(' ')[2] }}"
+
+
+  - name: Download artifact only if needed
+    when: not ansible_check_mode and ( k3s_agent_version_output.rc != 0 or k3s_agent_installed_version is version(k3s_version, '<') )
+    block:
+      - name: Download K3s install script
+        ansible.builtin.get_url:
+          url: https://get.k3s.io/
+          timeout: 120
+          dest: /usr/local/bin/k3s-install.sh
+          owner: root
+          group: root
+          mode: "0755"
+
+      - name: Download K3s and install binary
+        ansible.builtin.command:
+          cmd: /usr/local/bin/k3s-install.sh
+        environment: "{{ _install_envs }}"
+        vars:
+          _base_envs:
+            INSTALL_K3S_SKIP_START: "true"
+            INSTALL_K3S_SYSTEMD_DIR: "{{ k3s_systemd_dir }}"
+            INSTALL_K3S_VERSION: "{{ k3s_version }}"
+            INSTALL_K3S_EXEC: "agent --server https://{{ hostvars[groups[k3s_server_group][0]].keepalived_vip }}:{{ hostvars[groups[k3s_server_group][0]].k3s_api_port }} --node-ip={{ hostvars[inventory_hostname]['ansible_host'] }} --flannel-iface=enp0s8  {{ k3s_extra_agent_args | default({}) }}"
+          # We overrides the extra_install_envs with required keys from _base_envs on purpose
+          _install_envs: "{{ extra_install_envs | default({}) | combine(_base_envs) }}"
+        changed_when: true
+
+
+  #- name: Setup optional config file
+  #  when: agent_config_yaml is defined
+  #  block:
+  #    - name: Make config directory
+  #      ansible.builtin.file:
+  #        path: "/etc/rancher/k3s"
+  #        mode: "0755"
+  #        state: directory
+  #    - name: Copy config values
+  #      # noqa var-naming[no-role-prefix]
+  #      ansible.builtin.copy:
+  #        content: "{{ agent_config_yaml }}"
+  #        dest: "/etc/rancher/k3s/config.yaml"
+  #        mode: "0644"
+  #      register: _agent_config_result
+  #  - debug: var=hostvars[groups[k3s_server_group][0]]
+
+  - name: Get the token from the first server
+    ansible.builtin.set_fact:
+      k3s_token: "{{ hostvars[groups[k3s_server_group][0]].k3s_token }}"
+
+  - name: Set k3s agent environment file based on init system
+    ansible.builtin.set_fact:
+      k3s_agent_env_file: "{{ (ansible_facts['service_mgr'] == 'systemd') | ternary(k3s_systemd_dir ~ '/k3s-agent.service.env', '/etc/rancher/k3s/k3s-agent.env') }}"
+
+  - name: Add service environment variables
+    when: extra_service_envs is defined
+    ansible.builtin.lineinfile:
+      path: "{{ k3s_agent_env_file }}"
+      line: "{{ item }}"
+    loop: "{{ extra_service_envs }}"
+
+  - name: Delete any existing token from the environment if different from the new one
+    ansible.builtin.lineinfile:
+      state: absent
+      path: "{{ k3s_agent_env_file }}"
+      regexp: "^K3S_TOKEN=\\s*(?!{{ k3s_token | regex_escape }}\\s*$)"
+
+  - name: Add the token for joining the cluster to the environment
+    no_log: true # avoid logging the server token
+    ansible.builtin.lineinfile:
+      path: "{{ k3s_agent_env_file }}"
+      line: "{{ item }}"
+    loop:
+      - "K3S_TOKEN={{ k3s_token }}"
+
+  - name: Enable and start K3s agent
+    ansible.builtin.service:
+      name: k3s-agent
+      state: started
+      enabled: true

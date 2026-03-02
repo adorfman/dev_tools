@@ -6,31 +6,31 @@
       become: true
       ansible.builtin.package:
         name: snapd
-        state: present 
+        state: present
         update_cache: yes
       when: ansible_os_family == "Debian"
 
     - name: lxd install
       include_role:
-        name:  juju4-lxd 
+        name:  juju4-lxd
 
     - name: Lxd Set HTTPS Address
       ansible.builtin.command: 'lxc config set core.https_address {{ ansible_all_ipv4_addresses | select("match", "^" + lxd_server_private_net +".\d+$") }}:8443'
-    
+
     - name: Lxd Set Trust Password
-      ansible.builtin.command: "lxc config set core.trust_password {{ lxd_trust_password }}" 
-    
+      ansible.builtin.command: "lxc config set core.trust_password {{ lxd_trust_password }}"
+
     - name: Install Container Tools
       become: true
       ansible.builtin.package:
         name: "{{ item }}"
-        state: present 
+        state: present
         update_cache: yes
-      when: ansible_os_family == "Debian" 
+      when: ansible_os_family == "Debian"
       with_items:
         - systemd-container
 
-    - name: Add user 'newuser' to 'developers' group
+    - name: Add users to 'lxd' group
       ansible.builtin.user:
         name: "{{ item }}"
         groups: lxd

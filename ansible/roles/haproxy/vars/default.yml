@@ -1,0 +1,5 @@
+---
+haproxy_package_name: haproxy
+haproxy_service_name: haproxy
+
+haproxy_template: "haproxy.cfg.j2"

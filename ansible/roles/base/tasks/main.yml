@@ -3,26 +3,30 @@
 - name: BaseSetup
   tags: base-setup
 
-  block: 
+  block:
     - name: Classify hosts depending on their OS distribution
       ansible.builtin.group_by:
         key: os_{{ ansible_facts['distribution'] }}
 
     - debug: var=groups
 
-    - name: "Include vars for {{ ansible_facts['distribution'] }}" 
+    - name: "Include vars for {{ ansible_facts['distribution'] }}"
       include_vars: "{{ item }}"
       with_first_found:
         - files:
-            -  "vars/os_{{ ansible_facts['distribution'] }}.yml" 
+            -  "os_{{ ansible_facts['distribution'] }}.yml"
           skip: true
+          paths:
+          - "{{ role_path }}/vars"
 
     - name: "Include vars for {{ ansible_facts['distribution'] }}_{{ ansible_facts['distribution_major_version']  }}"
       include_vars: "{{ item }}"
       with_first_found:
         - files:
-            -  "vars/os_{{ ansible_facts['distribution'] }}_{{ ansible_facts['distribution_major_version']  }}.yml" 
-          skip: true 
+            -  "os_{{ ansible_facts['distribution'] }}_{{ ansible_facts['distribution_major_version']  }}.yml"
+          skip: true
+          paths:
+          - "{{ role_path }}/vars"
 
     - name: Merge base_packages
       merge_vars:
@@ -30,8 +34,9 @@
         merged_var_name: base_packages
         expected_type: 'list'
 
-    - debug: var=ansible_facts['distribution']  
+    - debug: var=ansible_facts['distribution']
 
+    - include_tasks: system_config.yml
     - include_tasks: packages.yml
     - include_tasks: sudoers.yml
     - include_tasks: sshd.yml

@@ -1,0 +1,264 @@
+# -*- mode: ruby -*-
+# vi: set ft=ruby :
+#
+
+# Monkey patch broken vagrant-vbguest plugin referencing deprecated functioon
+unless File.respond_to?(:exists?)
+  class << File
+    def exists?(path)
+      warn "File.exists? is deprecated; use File.exist? instead." unless ENV['SUPPRESS_FILE_EXISTS_WARNING']
+      exist?(path)
+    end
+  end
+end
+
+require File.expand_path('~/.vagrant.d/gems/3.3.8/gems/vagrant-disksize-0.1.3/lib/vagrant/disksize/actions.rb')
+
+# https://github.com/sprotheroe/vagrant-disksize/blob/master/lib/vagrant/disksize/actions.rb
+module Vagrant
+  module Disksize
+    class Action
+      class ResizeDisk
+
+        def generate_resizable_disk(disk)
+
+          src = disk[:file]
+          src_extn = File.extname(src)
+          src_path = File.dirname(src)
+          src_base = File.basename(src, src_extn)
+
+          # preprends './' and breaks things
+          #dst = File.join(src_path, src_base) + '.vdi'
+          new_dst = src_base + '.vdi'
+          disk.merge({ uuid: "(undefined)", file: new_dst })
+        end
+
+      end
+    end
+  end
+end
+
+CLUSTER_VIP="192.168.57.200"
+#IP_ADDRESS="192.168.57.100"
+# SSH_FORWARD_PORT=2300
+#IMAGE="cloud-image/debian-13"
+HOST_ADDRESS="10.100.10.11"
+#VM_NAME="k3s-server1-vm"
+#VCPUS=2
+#MEMORY="512"
+
+servers=[
+  {
+    :hostname => "k3s-server1-vm",
+    :ip => "192.168.57.100",
+    :box => "cloud-image/debian-13",
+    :ram => "1024",
+    :cpu => 2,
+    :ssh_fport => 2300
+  },
+  {
+    :hostname => "k3s-server2-vm",
+    :ip => "192.168.57.101",
+    :box => "cloud-image/debian-13",
+    :ram => "1024",
+    :cpu => 2,
+    :ssh_fport => 2301
+  }
+]
+
+workers=[
+  {
+    :hostname => "k3s-worker1-vm",
+    :ip => "192.168.57.110",
+    :box => "cloud-image/debian-13",
+    :ram => "2024",
+    :cpu => 2,
+    :ssh_fport => 2310
+  },
+  {
+    :hostname => "k3s-worker2-vm",
+    :ip => "192.168.57.111",
+    :box => "cloud-image/debian-13",
+    :ram => "2024",
+    :cpu => 2,
+    :ssh_fport => 2311
+  },
+  {
+    :hostname => "k3s-worker3-vm",
+    :ip => "192.168.57.112",
+    :box => "cloud-image/debian-13",
+    :ram => "2024",
+    :cpu => 2,
+    :ssh_fport => 2312
+  }
+]
+
+all_hosts = servers + workers
+
+Vagrant.configure("2") do |config|
+
+
+  config.ssh.host = HOST_ADDRESS
+  config.ssh.forward_agent = true
+
+  servers.each do |machine|
+    config.vm.define machine[:hostname] do |node|
+
+      node.trigger.after :destroy do |trigger|
+        trigger.info = "Removing known_hosts entries"
+        trigger.run = {inline: "ssh-keygen -R #{machine[:ip]}"}
+      end
+
+      node.vm.box = machine[:box]
+      node.vm.hostname = machine[:hostname]
+
+      node.vm.network :forwarded_port, guest: 22, host_ip: "0.0.0.0", host: machine[:ssh_fport], id: "ssh"
+      node.vm.network "private_network", ip: machine[:ip]
+
+      if Vagrant.has_plugin?("vagrant-vbguest")
+          config.vbguest.no_install = true
+      #  config.vbguest.auto_update = false
+      end
+
+     if Vagrant.has_plugin?("vagrant-disksize")
+        node.disksize.size = "20GB"
+      end
+
+      config.vm.synced_folder ".", "/vagrant", disabled: true
+
+      node.vm.provider "virtualbox" do |vb|
+         vb.gui    = false
+         vb.cpus   = machine[:cpu]
+         vb.memory = machine[:ram]
+      end
+
+      node.vm.provision "shell", inline: <<-SHELL
+  # Set desired swap size in megabytes
+  swapsize=1024
+
+  # Check if swap file already exists
+  if ! grep -q "swapfile" /etc/fstab; then
+    echo "Creating swap file..."
+    fallocate -l ${swapsize}M /swapfile
+    chmod 600 /swapfile
+    mkswap /swapfile
+    swapon /swapfile
+    echo '/swapfile none swap defaults 0 0' >> /etc/fstab
+  else
+    echo "Swap file already exists. Skipping creation."
+  fi
+
+SHELL
+
+    end
+  end
+
+  workers.each do |machine|
+    config.vm.define machine[:hostname] do |node|
+
+      node.trigger.after :destroy do |trigger|
+        trigger.info = "Removing known_hosts entries"
+        trigger.run = {inline: "ssh-keygen -R #{machine[:ip]}"}
+      end
+
+      node.vm.box = machine[:box]
+      node.vm.hostname = machine[:hostname]
+      if Vagrant.has_plugin?("vagrant-disksize")
+        node.disksize.size = "20GB"
+      end
+
+      node.vm.network :forwarded_port, guest: 22, host_ip: "0.0.0.0", host: machine[:ssh_fport], id: "ssh"
+      node.vm.network "private_network", ip: machine[:ip]
+
+      if Vagrant.has_plugin?("vagrant-vbguest")
+        config.vbguest.auto_update = false
+      end
+
+      config.vm.synced_folder ".", "/vagrant", disabled: true
+
+      node.vm.provider "virtualbox" do |vb|
+         vb.gui = false
+         vb.cpus   = machine[:cpu]
+         vb.memory = machine[:ram]
+      end
+
+      node.vm.provision "shell", inline: <<-SHELL
+  # Set desired swap size in megabytes
+  swapsize=1024
+
+  # Check if swap file already exists
+  if ! grep -q "swapfile" /etc/fstab; then
+    echo "Creating swap file..."
+    fallocate -l ${swapsize}M /swapfile
+    chmod 600 /swapfile
+    mkswap /swapfile
+    swapon /swapfile
+    echo '/swapfile none swap defaults 0 0' >> /etc/fstab
+  else
+    echo "Swap file already exists. Skipping creation."
+  fi
+
+SHELL
+
+
+      if machine[:hostname] == "k3s-worker3-vm"
+
+        config.vm.provision "shell" do |shell|
+          shell.inline = "rm -f ~/.kube/k3s-dev.yaml "
+        end
+
+        node.vm.provision 'ansible'  do |ansible|
+          ansible.limit = "all,localhost"
+          ansible.playbook = "../../ansible/k3s_cluster.yml"
+          ansible.host_vars = Hash[ all_hosts.map { |m| [ m[:hostname], { "ansible_host" => m[:ip], "ansible_port" => 22 } ] } ]
+          ansible.groups = {
+            "localhost"   => ['127.0.0.1'],
+            "k3s_servers" => servers.map { |m| m[:hostname] },
+            "k3s_workers" => workers.map { |m| m[:hostname] },
+            "k3s_cluster:children" => ["k3s_servers", "k3s_workers"],
+          }
+          ansible.extra_vars = {
+             :k3s_version           => 'v1.34.4+k3s1',
+             :keepalived_interface  =>  'enp0s8',
+             :keepalive_router_pass =>  'f7b8953e58d472a4722d04472e6f3421',
+             :keepalived_vip =>  CLUSTER_VIP,
+             :keepalived_vip_net =>  '24',
+             :haproxy_backends => [
+               { :name =>    'k3s_servers',
+                 :balance => 'roundrobin',
+                 :backend_servers => [
+                   { :name    =>  'k3s-server1-vm',
+                     :address =>  '192.168.57.100',
+                     :port    =>  6443
+                   },
+                   { :name    =>  'k3s-server2-vm',
+                     :address =>  '192.168.57.101',
+                     :port    =>  6443
+                   }
+                 ]
+               }
+             ],
+             :haproxy_frontends => [
+               { :name    =>  'k3s_control',
+                 :address =>  CLUSTER_VIP,
+                 :port    =>  6443,
+                 :backend =>  'k3s_servers',
+                 :tcplog  =>  true
+               }
+             ],
+             :k3s_api_address =>  CLUSTER_VIP,
+             :k3s_api_port    =>  6443
+          }
+          #ansible.inventory_path = "../../ansible/inventories/dev"
+          #ansible.extra_vars = {
+          #  # Set environment variables to activate the virtual environment
+          #  virtualenv_path: "../../ansible/ansible-env/",
+          #  # Pass the activation command to be executed before Ansible runs
+          #  ansible_env: "source ../../ansible/ansible-env/bin/activate"
+          #}
+
+        end
+      end
+    end
+  end
+end

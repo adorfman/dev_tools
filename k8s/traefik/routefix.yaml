@@ -1,0 +1,20 @@
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: traefik-dashboard
+  namespace: traefik
+  uid: 9feecc72-1c45-49a7-ae5d-ee040791d530
+spec:
+  entryPoints:
+  - websecure
+  routes:
+  - kind: Rule
+    match: Host(`dashboard.k8s.dev`)
+    middlewares:
+    - name: dashboard-auth
+    services:
+    - kind: TraefikService
+      name: api@internal
+
+  tls:
+      secretName: local-selfsigned-tls4

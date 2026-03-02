@@ -1,0 +1,84 @@
+---
+- name: HAProxy Main
+  tags: haproxy
+  become: true
+  block:
+    - include_vars: "{{ item }}"
+      with_first_found:
+        - "vars/{{ ansible_distribution }}-{{ ansible_distribution_major_version | int}}.yml"
+        - "vars/{{ ansible_distribution }}.yml"
+        - "vars/{{ ansible_os_family }}.yml"
+        - "vars/default.yml"
+      when: haproxy_package_name is not defined or haproxy_service_name is not defined
+
+    - name: Install HAProxy
+      #become: true
+      ansible.builtin.package:
+        name: "{{ haproxy_package_name }}"
+        state: present
+        update_cache: yes
+
+
+    - name: Get HAProxy version.
+      environment:
+        PATH: "/usr/sbin:{{ ansible_env.PATH }}"
+      command: haproxy -v
+      register: haproxy_version_result
+      changed_when: false
+      check_mode: false
+
+    - name: Set HAProxy version.
+      set_fact:
+        haproxy_version: '{{ haproxy_version_result.stdout_lines[0] | regex_replace("^HA-?Proxy version (\d+(\.\d+)*).*$", "\1") }}'
+
+    - debug: var=haproxy_version
+
+    - name: Copy HAProxy configuration in place.
+      environment:
+        PATH: "/usr/sbin:{{ ansible_env.PATH }}"
+      template:
+        src: '{{ haproxy_template }}'
+        dest: '/etc/haproxy/haproxy.cfg'
+        mode: 0644
+        validate: haproxy -f %s -c -q
+      notify:  Restart HAProxy
+
+
+    - name: Ensure HAProxy service is running
+      ansible.builtin.service:
+        name: "{{ haproxy_service_name }}"
+        state: started
+        enabled: true
+
+    - ansible.builtin.debug:
+        msg: '{{ groups["k3s_servers"] | map("extract", hostvars, "ansible_host") | list }}'
+
+#    - ansible.builtin.debug:
+#        msg: '{{ groups["k3s_servers"].keys() | json_query("[].{name: name, age: age}")  | list }}'
+      #become: true
+#    - name: lxd install
+#      include_role:
+#        name:  juju4-lxd
+#
+#    - name: Lxd Set HTTPS Address
+#      ansible.builtin.command: 'lxc config set core.https_address {{ ansible_all_ipv4_addresses | select("match", "^" + lxd_server_private_net +".\d+$") }}:8443'
+#
+#    - name: Lxd Set Trust Password
+#      ansible.builtin.command: "lxc config set core.trust_password {{ lxd_trust_password }}"
+#
+#    - name: Install Container Tools
+#      become: true
+#      ansible.builtin.package:
+#        name: "{{ item }}"
+#        state: present
+#        update_cache: yes
+#      when: ansible_os_family == "Debian"
+#      with_items:
+#        - systemd-container
+#
+#    - name: Add users to 'lxd' group
+#      ansible.builtin.user:
+#        name: "{{ item }}"
+#        groups: lxd
+#        append: yes
+#      loop: "{{ admins }}"

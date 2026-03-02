@@ -1,0 +1,46 @@
+[Unit]
+Description=Lightweight Kubernetes
+Documentation=https://k3s.io
+Wants=network-online.target
+After=network-online.target
+
+[Install]
+WantedBy=multi-user.target
+
+[Service]
+Type=notify
+EnvironmentFile=-/etc/default/%N
+EnvironmentFile=-/etc/sysconfig/%N
+EnvironmentFile=-/etc/systemd/system/k3s.service.env
+KillMode=process
+Delegate=yes
+User=root
+# Having non-zero Limit*s causes performance problems due to accounting overhead
+# in the kernel. We recommend using cgroups to do container-local accounting.
+LimitNOFILE=1048576
+LimitNPROC=infinity
+LimitCORE=infinity
+TasksMax=infinity
+TimeoutStartSec=0
+Restart=always
+RestartSec=5s
+ExecStartPre=-/sbin/modprobe br_netfilter
+ExecStartPre=-/sbin/modprobe overlay
+ExecStart=/usr/local/bin/k3s \
+    server \
+{% if k3s_cluster_init %}
+        '--cluster-init' \
+{% endif %}
+        '--node-taint' \
+        'CriticalAddonsOnly=true:NoExecute' \
+        '--write-kubeconfig-mode=644' \
+        '--disable' \
+        'traefik' \
+        '--node-ip={{ hostvars[inventory_hostname]["ansible_host"] }}' \
+        '--flannel-iface=enp0s8' \
+        '--tls-san={{ k3s_api_address }}' \
+        {% if join == true %}
+        '--server' \
+        'https://{{ hostvars[groups[k3s_server_group][0]]["ansible_host"] }}:{{ k3s_api_port }}' \
+        {% endif %}
+
